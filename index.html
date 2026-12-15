@@ -62,7 +62,7 @@ async function setStatus(v,status,roomId=null,eventType=null){
  const {error}=await db.from('atendivox_visits').update(patch).eq('id',v.id);if(error){alert('Não foi possível atualizar: '+error.message);return}
  if(eventType){const {error:ce}=await db.from('atendivox_call_events').insert({visit_id:v.id,room_id:roomId,event_type:eventType});if(ce)console.error(ce)}
  await loadData();
- if(status==='chamado')speak('Senha '+v.ticket_code+'. Dirija-se ao '+(rooms.find(r=>r.id===roomId)?.name||'consultório'));
+ if(status==='chamado'){const patientName=(v.patient?.full_name||'').replace(/\s*\(fictício\)\s*/gi,'').trim();speak((patientName?patientName+'. ':'')+'Senha '+v.ticket_code+'. Dirija-se ao '+(rooms.find(r=>r.id===roomId)?.name||'consultório'));}
 }
 function speak(t){if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';speechSynthesis.speak(u)}}
 function render(){

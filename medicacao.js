@@ -89,7 +89,7 @@ window.medicationCall = async id => {
   if (error) alert('A fila foi atualizada, mas a chamada não foi registrada: '+error.message);
   await loadData();
   const p = medPatient(order.visit_id);
-  if ('speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('Senha '+p.ticket+'. Dirija-se à Sala de Medicação.'); u.lang='pt-BR'; speechSynthesis.speak(u); }
+  if ('speechSynthesis' in window) { speechSynthesis.cancel(); const patientName=(p.name||'').replace(/\s*\(fictício\)\s*/gi,'').trim(); const u = new SpeechSynthesisUtterance((patientName&&patientName!=='Paciente'?patientName+'. ':'')+'Senha '+p.ticket+'. Dirija-se à Sala de Medicação.'); u.lang='pt-BR'; speechSynthesis.speak(u); }
 };
 window.medicationStart = async id => {
   if (!medRole('admin','nursing')) return;
