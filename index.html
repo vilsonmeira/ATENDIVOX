@@ -6,8 +6,9 @@
 </style></head><body>
 <header><div class="brand"><div class="logo">⌁</div><div><h1>ATENDIVOX</h1><small>Sua vez. Seu atendimento.</small></div></div><div class="row"><span class="tag" id="clinicTag">Conectando...</span><span class="tag" id="clock">--:--</span><button class="btn secondary hidden" id="logoutBtn">Sair</button></div></header>
 <div id="authScreen" class="authwrap"><div class="authcard"><h2>Acesso da equipe</h2><p class="muted">Entre com o e-mail e a senha cadastrados pela administração da clínica.</p><form id="loginForm"><div class="field"><label>E-mail</label><input id="email" type="email" autocomplete="username" required placeholder="voce@clinica.com"></div><div class="field"><label>Senha</label><input id="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></div><button class="btn" id="loginBtn">Entrar no ATENDIVOX</button></form><div id="authMsg" class="statusline muted"></div><p class="muted" style="font-size:12px">Acesso restrito a usuários previamente vinculados à clínica. O cadastro de equipe é feito pelo administrador.</p></div></div>
+<div id="patientScreen" class="authwrap hidden"><div class="authcard" style="width:min(560px,100%);text-align:center"><h2>Meu atendimento</h2><div id="patientStatus" class="muted">Carregando sua senha...</div><button class="btn" id="patientRefresh" style="margin-top:16px">Atualizar</button><button class="btn secondary" id="patientLogout" style="margin-top:8px">Sair</button><p class="muted" style="font-size:12px">Atualiza automaticamente. A estimativa pode mudar conforme prioridades e urgências.</p></div></div>
 <div id="app" class="layout hidden"><nav>
-<button class="navbtn active" data-view="dashboard"><span>▦</span> Visão geral</button><button class="navbtn" data-view="reception"><span>＋</span> Recepção</button><button class="navbtn" data-view="triage"><span>♡</span> Triagem</button><button class="navbtn" data-view="doctor"><span>⚕</span> Sala do médico</button><button class="navbtn" data-view="nursing"><span>✚</span> Enfermagem / Medicação</button><button class="navbtn" data-view="ai"><span>✦</span> IA Acompanhante</button><button class="navbtn" data-view="tv"><span>▣</span> Painel da TV</button>
+<button class="navbtn active" data-view="dashboard"><span>▦</span> Visão geral</button><button class="navbtn" data-view="reception"><span>＋</span> Recepção</button><button class="navbtn" data-view="triage"><span>♡</span> Triagem</button><button class="navbtn" data-view="doctor"><span>⚕</span> Sala do médico</button><button class="navbtn" data-view="nursing"><span>✚</span> Enfermagem / Medicação</button><button class="navbtn" data-view="ai"><span>✦</span> IA Acompanhante</button><button class="navbtn hidden" data-view="users" id="usersNav"><span>⚿</span> Usuários e acessos</button><button class="navbtn" data-view="tv"><span>▣</span> Painel da TV</button>
 </nav><main class="main">
 <section id="dashboard" class="view"><div class="topline"><div><h2>Visão geral</h2><div class="muted">Fila compartilhada e atualizada em tempo real.</div></div><button class="btn" onclick="show('reception')">＋ Novo atendimento</button></div><div class="grid"><div class="card"><div class="metriclabel">Aguardando recepção</div><div class="metric" id="mWaiting">0</div></div><div class="card"><div class="metriclabel">Em triagem</div><div class="metric" id="mTriage">0</div></div><div class="card"><div class="metriclabel">Aguardando médico</div><div class="metric" id="mDoctor">0</div></div><div class="card"><div class="metriclabel">Concluídos hoje</div><div class="metric" id="mDone">0</div></div></div><div class="panel"><div class="row between"><h3>Fila de atendimento</h3><span class="pill" id="total">0 atendimentos</span></div><div id="queueTable"></div></div></section>
 <section id="reception" class="view hidden"><div class="topline"><div><h2>Recepção</h2><div class="muted">Cadastro e emissão de senha.</div></div></div><div class="panel"><h3>Novo paciente</h3><form id="patientForm" class="form"><div class="field"><label>Nome completo</label><input id="pname" required maxlength="140" placeholder="Nome do paciente"></div><div class="field"><label>Telefone (opcional)</label><input id="phone" maxlength="25" placeholder="(11) 99999-9999"></div><div class="field"><label>Tipo de atendimento</label><select id="service"><option>Consulta</option><option>Retorno</option><option>Exame</option><option>Procedimento</option></select></div><div class="field"><label>Prioridade</label><select id="priority"><option value="normal">Normal</option><option value="preferencial">Preferencial</option><option value="urgente">Urgente</option></select></div><div class="field"><label>Foto do paciente (primeiro cadastro)</label><div class="row"><img id="photoPreview" class="photopreview" alt="Prévia da foto do paciente"><input id="patientPhoto" type="file" accept="image/*" capture="environment"></div><small class="muted">Toque para tirar a foto com a câmera ou escolher da galeria. A foto fica salva no cadastro, em área privada da clínica. Peça autorização do paciente.</small></div><div class="field" style="justify-content:end"><button class="btn">Emitir senha</button></div></form><div id="formMsg" class="statusline muted"></div></div><div class="panel"><h3>Últimas senhas emitidas</h3><div id="recent"></div></div></section>
@@ -20,6 +21,18 @@
 <div class="panel"><div class="row between"><h3>Pacientes acompanhados</h3><input id="aiSearch" placeholder="Buscar paciente ou senha" style="min-width:220px"></div><div id="aiPatients" class="aigrid" style="margin-top:12px"></div></div>
 <div class="panel"><h3>Linha do tempo do paciente</h3><div id="aiTimeline" class="muted">Toque em um paciente acima para ver a jornada completa e ouvir a orientação.</div></div>
 <div class="note">Este módulo acompanha o paciente pelos registros do ATENDIVOX (recepção, triagem, chamada, consulta e medicação) nos setores onde o sistema estiver instalado e sendo usado pela equipe. Ele não usa câmeras nem rastreia a localização física da pessoa; as recomendações são de apoio e não substituem a avaliação dos profissionais.</div></section>
+<section id="users" class="view hidden"><div class="topline"><div><h2>Usuários e acessos</h2><div class="muted">Somente o administrador cria, altera função, redefine senha e ativa/desativa acessos. Cada usuário entra somente na sua função.</div></div></div>
+<div class="panel"><h3>Novo usuário</h3><form id="userForm" class="form">
+<div class="field"><label>Nome</label><input id="newUserName" required maxlength="120" placeholder="Nome completo"></div>
+<div class="field"><label>E-mail (login)</label><input id="newUserEmail" type="email" required placeholder="usuario@clinica.com"></div>
+<div class="field"><label>Senha inicial</label><input id="newUserPassword" type="text" required minlength="8" placeholder="Mínimo 8 caracteres"></div>
+<div class="field"><label>Função</label><select id="newUserRole"><option value="reception">Recepção</option><option value="triage">Triagem</option><option value="doctor">Médico</option><option value="nursing">Enfermagem / Medicação</option><option value="patient">Paciente</option><option value="admin">Administrador</option></select></div>
+<div class="field" id="newUserPatientField" style="display:none"><label>Paciente cadastrado</label><select id="newUserPatient"></select></div>
+<div class="field" id="newUserRoomField"><label>Sala (opcional)</label><select id="newUserRoom"><option value="">Sem sala fixa</option></select></div>
+<div class="field" style="justify-content:end"><button class="btn">Criar usuário</button></div></form>
+<div id="userFormMsg" class="statusline muted"></div></div>
+<div class="panel"><h3>Equipe</h3><div id="staffUsers"></div></div>
+<div class="panel"><h3>Pacientes com login</h3><div id="patientUsers"></div></div></section>
 <section id="tv" class="view hidden"><div class="topline"><div><h2>Painel da TV</h2><div class="muted">Abra esta tela em modo tela cheia na televisão usando uma conta da equipe.</div></div><button class="btn dark" onclick="document.documentElement.requestFullscreen?.()">⛶ Tela cheia</button></div><div class="tvscreen"><div class="tvhead"><div><div class="tvbrand">ATENDIVOX · PAINEL DE CHAMADAS</div><div class="tvsub">Acompanhe sua senha e dirija-se à sala indicada.</div></div><div class="tvsub" id="tvTime">--:--</div></div><div class="tvcurrent"><div><div class="tvlabel">SENHA CHAMADA</div><div class="tvcode" id="tvTicket">---</div></div><div><div class="tvlabel">SALA</div><div class="tvroom" id="tvRoom">AGUARDANDO</div></div></div><div class="tvrecent"><div class="tvrecenthead"><span>PACIENTE / SENHA</span><span style="text-align:center">ATENDIMENTO</span><span style="text-align:center">SALA</span><span style="text-align:center">HORA</span></div><div id="tvRecent"><div class="tvempty">Nenhuma chamada registrada.</div></div></div><div class="tvprivacy">Atenção: este painel exibe nomes. Use somente em ambiente interno controlado da clínica; não mostre em locais públicos sem autorização adequada.</div></div></section>
 </main></div>
 <script>
@@ -27,7 +40,7 @@ const SUPABASE_URL='https://zeejleodbzmtvtowwhaq.supabase.co';
 const SUPABASE_KEY='sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd';
 const CLINIC_ID='a7d1c0b1-3f4a-4f68-9d3a-6a1e2b7c9001';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let visits=[],calls=[],rooms=[],staff=null,clinic=null,channel=null,activeView='dashboard',busy=false;
+let visits=[],calls=[],rooms=[],staff=null,clinic=null,channel=null,activeView='dashboard',busy=false,patientAccount=null,patientTimer=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=s=>({aguardando:'Aguardando recepção',triagem:'Em triagem',aguardando_medico:'Aguardando médico',chamado:'Chamado',em_consulta:'Em consulta',concluido:'Concluído',cancelado:'Cancelado'}[s]||s);
@@ -40,14 +53,19 @@ $('logoutBtn').onclick=async()=>{if(channel)await db.removeChannel(channel);awai
 async function boot(){
  const {data:{user}}=await db.auth.getUser();if(!user){$('app').classList.add('hidden');$('authScreen').classList.remove('hidden');return}
  const {data:me,error}=await db.from('atendivox_staff').select('id,clinic_id,display_name,role,room_id,active').eq('auth_user_id',user.id).eq('active',true).maybeSingle();
- if(error||!me){await db.auth.signOut();setMessage('authMsg','Conta autenticada, mas ainda não está vinculada à equipe da clínica. Peça ao administrador para liberar seu acesso.',true);return}
+ if(error||!me){
+   const {data:pa}=await db.from('atendivox_patient_accounts').select('id,clinic_id,patient_id,display_name,active').eq('auth_user_id',user.id).eq('active',true).maybeSingle();
+   if(pa){patientAccount=pa;$('authScreen').classList.add('hidden');$('app').classList.add('hidden');$('patientScreen').classList.remove('hidden');$('clinicTag').textContent='Paciente · '+pa.display_name;await loadPatientStatus();if(patientTimer)clearInterval(patientTimer);patientTimer=setInterval(loadPatientStatus,15000);return}
+   await db.auth.signOut();setMessage('authMsg','Conta autenticada, mas ainda não está vinculada à clínica. Peça ao administrador para liberar seu acesso.',true);return}
  staff=me;
  const [cl,rm]=await Promise.all([db.from('atendivox_clinics').select('id,name').eq('id',staff.clinic_id).single(),db.from('atendivox_rooms').select('id,name,room_type').eq('clinic_id',staff.clinic_id).eq('active',true).order('name')]);
  if(cl.error||rm.error){setMessage('authMsg','Não foi possível carregar a clínica. Verifique as permissões.',true);return}
  clinic=cl.data;rooms=rm.data||[];$('clinicTag').textContent=clinic.name+' · '+staff.display_name;$('authScreen').classList.add('hidden');$('app').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');
  $('room').innerHTML=rooms.filter(r=>r.room_type!=='medicacao').map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
  if(staff.room_id)$('room').value=staff.room_id;
+ applyRoleAccess();
  await loadData();
+ if(staff.role==='admin')loadAdminUsers();
  if(channel)await db.removeChannel(channel);
  channel=db.channel('atendivox-live-'+staff.clinic_id).on('postgres_changes',{event:'*',schema:'public',table:'atendivox_visits',filter:'clinic_id=eq.'+staff.clinic_id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'atendivox_call_events'},()=>loadData()).subscribe();
 }
@@ -143,6 +161,66 @@ function aiTimeline(id){
 window.aiSelect=id=>{aiSelectedVisitId=id;aiTimeline(id);document.getElementById('aiTimeline').scrollIntoView({behavior:'smooth',block:'center'})};
 window.aiSpeak=id=>{const v=visits.find(x=>x.id===id);if(!v)return;const st=aiStage(v);const name=(v.patient.full_name||'').replace(/\(fictício\)/gi,'').trim();speak(name+'. Sua senha é '+v.ticket_code+'. Você está na etapa: '+st[1]+'. Próximo passo: '+st[2]+'.')};
 document.addEventListener('input',e=>{if(e.target.id==='aiSearch')renderAI()});
+const roleViews={admin:['dashboard','reception','triage','doctor','nursing','ai','users','tv'],reception:['dashboard','reception','ai','tv'],triage:['triage','ai'],doctor:['doctor','ai'],nursing:['nursing','ai']};
+const roleHome={admin:'dashboard',reception:'reception',triage:'triage',doctor:'doctor',nursing:'nursing'};
+function applyRoleAccess(){
+ const allowed=roleViews[staff.role]||[];
+ document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('hidden',!allowed.includes(b.dataset.view)));
+ show(roleHome[staff.role]||'dashboard');
+}
+const _show=show;
+show=function(v){const allowed=staff?(roleViews[staff.role]||[]):[];if(staff&&!allowed.includes(v))v=roleHome[staff.role]||'dashboard';_show(v)};
+async function loadPatientStatus(){
+ const {data,error}=await db.rpc('atendivox_patient_queue_status');
+ const el=$('patientStatus');
+ if(error||!data?.found){el.innerHTML='<div class="note">Não foi possível carregar seu atendimento. Procure a recepção.</div>';return}
+ if(!data.has_visit){el.innerHTML='<p>Olá, <b>'+esc(data.patient_name)+'</b>.</p><p>Você ainda não tem senha emitida. Passe na recepção para iniciar o atendimento.</p>';return}
+ const statusText={aguardando:'Aguardando triagem',triagem:'Em triagem',aguardando_medico:'Aguardando médico',chamado:'Você foi chamado!',em_consulta:'Em consulta',concluido:'Atendimento concluído',cancelado:'Atendimento cancelado'}[data.status]||data.status;
+ el.innerHTML='<p>Olá, <b>'+esc(data.patient_name)+'</b></p><div class="muted">Sua senha</div><div class="ticket">'+esc(data.ticket_code)+'</div>'
+ +'<div class="pill" style="font-size:15px;padding:9px 14px">'+esc(statusText)+(data.room_name?' · '+esc(data.room_name):'')+'</div>'
+ +(data.status==='chamado'?'<p><b>Dirija-se agora '+(data.room_name?'ao '+esc(data.room_name):'ao consultório')+'.</b></p>'
+   :['aguardando','triagem','aguardando_medico'].includes(data.status)
+     ?'<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:18px"><div class="card"><div class="metriclabel">Pessoas na sua frente</div><div class="metric">'+data.ahead+'</div></div><div class="card"><div class="metriclabel">Espera estimada</div><div class="metric">'+(data.estimated_wait_minutes||0)+' min</div></div></div>'
+     :'')
+ +'<p class="muted">'+esc(data.service_type)+' · prioridade '+esc(data.priority)+'</p>';
+}
+$('patientRefresh').onclick=loadPatientStatus;
+$('patientLogout').onclick=async()=>{if(patientTimer)clearInterval(patientTimer);await db.auth.signOut();patientAccount=null;$('patientScreen').classList.add('hidden');$('authScreen').classList.remove('hidden');$('clinicTag').textContent='Acesso encerrado'};
+const roleLabel=r=>({admin:'Administrador',reception:'Recepção',triage:'Triagem',doctor:'Médico',nursing:'Enfermagem',patient:'Paciente'}[r]||r);
+async function adminUsersCall(body){
+ const {data,error}=await db.functions.invoke('atendivox-admin-users',{body});
+ if(error)throw new Error(error.message||'Erro ao gerenciar usuário');
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+async function loadAdminUsers(){
+ if(staff?.role!=='admin')return;
+ try{
+  const [{data:patients},result]=await Promise.all([
+    db.from('atendivox_patients').select('id,full_name').eq('clinic_id',staff.clinic_id).order('full_name').limit(500),
+    adminUsersCall({action:'list'})
+  ]);
+  $('newUserPatient').innerHTML=(patients||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('');
+  $('newUserRoom').innerHTML='<option value="">Sem sala fixa</option>'+rooms.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
+  $('staffUsers').innerHTML=(result.staff||[]).map(u=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(u.display_name)+'</b><div class="muted">'+esc(u.email||'sem login vinculado')+' · '+esc(roleLabel(u.role))+' · '+(u.active?'ativo':'desativado')+'</div></div><div class="row"><select onchange="adminChangeRole(\''+u.id+'\',this.value)">'+['reception','triage','doctor','nursing','admin'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+roleLabel(r)+'</option>').join('')+'</select><button class="btn secondary" onclick="adminResetPassword(\'staff\',\''+u.id+'\')">Nova senha</button><button class="btn '+(u.active?'warn':'green')+'" onclick="adminToggleUser(\'staff\',\''+u.id+'\','+(!u.active)+')">'+(u.active?'Desativar':'Ativar')+'</button></div></div>').join('')||'<div class="empty">Nenhum usuário de equipe.</div>';
+  $('patientUsers').innerHTML=(result.patient_accounts||[]).map(u=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(u.display_name)+'</b><div class="muted">'+esc(u.email||'')+' · Paciente · '+(u.active?'ativo':'desativado')+'</div></div><div class="row"><button class="btn secondary" onclick="adminResetPassword(\'patient\',\''+u.id+'\')">Nova senha</button><button class="btn '+(u.active?'warn':'green')+'" onclick="adminToggleUser(\'patient\',\''+u.id+'\','+(!u.active)+')">'+(u.active?'Desativar':'Ativar')+'</button></div></div>').join('')||'<div class="empty">Nenhum paciente com login ainda.</div>';
+ }catch(err){setMessage('userFormMsg',err.message,true)}
+}
+window.adminToggleUser=async(kind,id,active)=>{try{await adminUsersCall({action:'update',kind,id,active});await loadAdminUsers()}catch(err){alert(err.message)}};
+window.adminChangeRole=async(id,role)=>{try{await adminUsersCall({action:'update',kind:'staff',id,role});await loadAdminUsers()}catch(err){alert(err.message)}};
+window.adminResetPassword=async(kind,id)=>{const password=prompt('Digite a nova senha (mínimo 8 caracteres):');if(!password)return;if(password.length<8){alert('Senha muito curta.');return}try{await adminUsersCall({action:'update',kind,id,password});alert('Senha redefinida.')}catch(err){alert(err.message)}};
+$('newUserRole').addEventListener('change',()=>{const isPatient=$('newUserRole').value==='patient';$('newUserPatientField').style.display=isPatient?'flex':'none';$('newUserRoomField').style.display=isPatient?'none':'flex'});
+$('userForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(staff?.role!=='admin')return;
+ setMessage('userFormMsg','Criando usuário...');
+ try{
+  const role=$('newUserRole').value;
+  await adminUsersCall({action:'create',display_name:$('newUserName').value.trim(),email:$('newUserEmail').value.trim(),password:$('newUserPassword').value,role,patient_id:role==='patient'?$('newUserPatient').value:null,room_id:role==='patient'?null:($('newUserRoom').value||null)});
+  setMessage('userFormMsg','Usuário criado com acesso de '+roleLabel(role)+'. Entregue e-mail e senha inicial à pessoa.');
+  e.target.reset();$('newUserPatientField').style.display='none';$('newUserRoomField').style.display='flex';
+  await loadAdminUsers();
+ }catch(err){setMessage('userFormMsg',err.message,true)}
+});
 window.setStatusById=(id,s,roomId=null,eventType=null)=>{const v=visits.find(x=>x.id===id);if(v)setStatus(v,s,roomId,eventType)};
 window.callById=id=>{const v=visits.find(x=>x.id===id);if(v)setStatus(v,'chamado',$('room').value,'chamada')};
 $('patientPhoto').addEventListener('change',()=>{const f=$('patientPhoto').files[0];const img=$('photoPreview');if(f){img.src=URL.createObjectURL(f);img.style.display='block'}else{img.removeAttribute('src');img.style.display='none'}});
