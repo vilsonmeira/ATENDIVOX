@@ -29,6 +29,7 @@
 <div class="field"><label>Função</label><select id="newUserRole"><option value="reception">Recepção</option><option value="triage">Triagem</option><option value="doctor">Médico</option><option value="nursing">Enfermagem / Medicação</option><option value="patient">Paciente</option><option value="admin">Administrador</option></select></div>
 <div class="field" id="newUserPatientField" style="display:none"><label>Paciente cadastrado</label><select id="newUserPatient"></select></div>
 <div class="field" id="newUserRoomField"><label>Sala (opcional)</label><select id="newUserRoom"><option value="">Sem sala fixa</option></select></div>
+<div class="field" style="flex-basis:100%"><label>Módulos que este usuário pode acessar (o administrador escolhe)</label><div class="row" id="newUserModules"></div><small class="muted">Somente o administrador vê todos os módulos e a tela de usuários. Para os demais, aparecem apenas os módulos marcados aqui.</small></div>
 <div class="field" style="justify-content:end"><button class="btn">Criar usuário</button></div></form>
 <div id="userFormMsg" class="statusline muted"></div></div>
 <div class="panel"><h3>Equipe</h3><div id="staffUsers"></div></div>
@@ -52,7 +53,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();if(busy)re
 $('logoutBtn').onclick=async()=>{if(channel)await db.removeChannel(channel);await db.auth.signOut();staff=null;$('app').classList.add('hidden');$('authScreen').classList.remove('hidden');$('logoutBtn').classList.add('hidden');$('clinicTag').textContent='Acesso encerrado'};
 async function boot(){
  const {data:{user}}=await db.auth.getUser();if(!user){$('app').classList.add('hidden');$('authScreen').classList.remove('hidden');return}
- const {data:me,error}=await db.from('atendivox_staff').select('id,clinic_id,display_name,role,room_id,active').eq('auth_user_id',user.id).eq('active',true).maybeSingle();
+ const {data:me,error}=await db.from('atendivox_staff').select('id,clinic_id,display_name,role,room_id,active,module_access').eq('auth_user_id',user.id).eq('active',true).maybeSingle();
  if(error||!me){
    const {data:pa}=await db.from('atendivox_patient_accounts').select('id,clinic_id,patient_id,display_name,active').eq('auth_user_id',user.id).eq('active',true).maybeSingle();
    if(pa){patientAccount=pa;$('authScreen').classList.add('hidden');$('app').classList.add('hidden');$('patientScreen').classList.remove('hidden');$('clinicTag').textContent='Paciente · '+pa.display_name;await loadPatientStatus();if(patientTimer)clearInterval(patientTimer);patientTimer=setInterval(loadPatientStatus,15000);return}
@@ -163,13 +164,19 @@ window.aiSpeak=id=>{const v=visits.find(x=>x.id===id);if(!v)return;const st=aiSt
 document.addEventListener('input',e=>{if(e.target.id==='aiSearch')renderAI()});
 const roleViews={admin:['dashboard','reception','triage','doctor','nursing','ai','users','tv'],reception:['dashboard','reception','ai','tv'],triage:['triage','ai'],doctor:['doctor','ai'],nursing:['nursing','ai']};
 const roleHome={admin:'dashboard',reception:'reception',triage:'triage',doctor:'doctor',nursing:'nursing'};
+const moduleLabels={dashboard:'Visão geral',reception:'Recepção',triage:'Triagem',doctor:'Sala do médico',nursing:'Enfermagem / Medicação',ai:'IA Acompanhante',tv:'Painel da TV',users:'Usuários e acessos'};
+function allowedModules(){
+ if(staff.role==='admin')return roleViews.admin;
+ const custom=Array.isArray(staff.module_access)&&staff.module_access.length?staff.module_access.filter(m=>m!=='users'):null;
+ return custom&&custom.length?custom:(roleViews[staff.role]||[]);
+}
 function applyRoleAccess(){
- const allowed=roleViews[staff.role]||[];
+ const allowed=allowedModules();
  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('hidden',!allowed.includes(b.dataset.view)));
  show(roleHome[staff.role]||'dashboard');
 }
 const _show=show;
-show=function(v){const allowed=staff?(roleViews[staff.role]||[]):[];if(staff&&!allowed.includes(v))v=roleHome[staff.role]||'dashboard';_show(v)};
+show=function(v){const allowed=staff?allowedModules():[];if(staff&&!allowed.includes(v))v=allowed[0]||roleHome[staff.role]||'dashboard';_show(v)};
 async function loadPatientStatus(){
  const {data,error}=patientToken?await db.rpc('atendivox_patient_queue_by_token',{p_token:patientToken}):await db.rpc('atendivox_patient_queue_status');
  const el=$('patientStatus');
@@ -193,6 +200,16 @@ async function adminUsersCall(body){
  if(data?.error)throw new Error(data.error);
  return data;
 }
+function moduleCheckboxes(prefix,selected){
+ return Object.keys(moduleLabels).filter(m=>m!=='users').map(m=>'<label class="pill" style="cursor:pointer"><input type="checkbox" class="'+prefix+'Module" value="'+m+'"'+(selected.includes(m)?' checked':'')+'> '+moduleLabels[m]+'</label>').join('');
+}
+function selectedModules(prefix){return [...document.querySelectorAll('.'+prefix+'Module:checked')].map(x=>x.value)}
+function presetModules(){
+ const role=$('newUserRole').value;
+ $('newUserModules').innerHTML=role==='patient'
+   ? '<span class="muted">Paciente acessa somente a tela “Meu atendimento”.</span>'
+   : moduleCheckboxes('newUser',roleViews[role]||[]);
+}
 async function loadAdminUsers(){
  if(staff?.role!=='admin')return;
  try{
@@ -200,24 +217,33 @@ async function loadAdminUsers(){
     db.from('atendivox_patients').select('id,full_name').eq('clinic_id',staff.clinic_id).order('full_name').limit(500),
     adminUsersCall({action:'list'})
   ]);
+  presetModules();
   $('newUserPatient').innerHTML=(patients||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('');
   $('newUserRoom').innerHTML='<option value="">Sem sala fixa</option>'+rooms.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
-  $('staffUsers').innerHTML=(result.staff||[]).map(u=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(u.display_name)+'</b><div class="muted">'+esc(u.email||'sem login vinculado')+' · '+esc(roleLabel(u.role))+' · '+(u.active?'ativo':'desativado')+'</div></div><div class="row"><select onchange="adminChangeRole(\''+u.id+'\',this.value)">'+['reception','triage','doctor','nursing','admin'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+roleLabel(r)+'</option>').join('')+'</select><button class="btn secondary" onclick="adminResetPassword(\'staff\',\''+u.id+'\')">Nova senha</button><button class="btn '+(u.active?'warn':'green')+'" onclick="adminToggleUser(\'staff\',\''+u.id+'\','+(!u.active)+')">'+(u.active?'Desativar':'Ativar')+'</button></div></div>').join('')||'<div class="empty">Nenhum usuário de equipe.</div>';
+  $('staffUsers').innerHTML=(result.staff||[]).map(u=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(u.display_name)+'</b><div class="muted">'+esc(u.email||'sem login vinculado')+' · '+esc(roleLabel(u.role))+' · '+(u.active?'ativo':'desativado')+'</div></div><div class="row"><select onchange="adminChangeRole(\''+u.id+'\',this.value)">'+['reception','triage','doctor','nursing','admin'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+roleLabel(r)+'</option>').join('')+'</select><button class="btn secondary" onclick="adminResetPassword(\'staff\',\''+u.id+'\')">Nova senha</button><button class="btn '+(u.active?'warn':'green')+'" onclick="adminToggleUser(\'staff\',\''+u.id+'\','+(!u.active)+')">'+(u.active?'Desativar':'Ativar')+'</button></div>'
+  +(u.role==='admin'?'<div class="muted" style="flex-basis:100%">Administrador: acesso a todos os módulos.</div>'
+    :'<details style="flex-basis:100%"><summary style="cursor:pointer;font-weight:700;color:#15558a">Módulos liberados para este usuário</summary><div class="row" style="margin:10px 0">'+moduleCheckboxes('edit-'+u.id,(u.module_access&&u.module_access.length?u.module_access:(roleViews[u.role]||[])))+'</div><button class="btn secondary" onclick="adminSaveModules(\''+u.id+'\')">Salvar módulos</button></details>')
+  +'</div>').join('')||'<div class="empty">Nenhum usuário de equipe.</div>';
   $('patientUsers').innerHTML=(result.patient_accounts||[]).map(u=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(u.display_name)+'</b><div class="muted">'+esc(u.email||'')+' · Paciente · '+(u.active?'ativo':'desativado')+'</div></div><div class="row"><button class="btn secondary" onclick="adminResetPassword(\'patient\',\''+u.id+'\')">Nova senha</button><button class="btn '+(u.active?'warn':'green')+'" onclick="adminToggleUser(\'patient\',\''+u.id+'\','+(!u.active)+')">'+(u.active?'Desativar':'Ativar')+'</button></div></div>').join('')||'<div class="empty">Nenhum paciente com login ainda.</div>';
  }catch(err){setMessage('userFormMsg',err.message,true)}
 }
 window.adminToggleUser=async(kind,id,active)=>{try{await adminUsersCall({action:'update',kind,id,active});await loadAdminUsers()}catch(err){alert(err.message)}};
+window.adminSaveModules=async id=>{
+ const modules=selectedModules('edit-'+id);
+ if(!modules.length){alert('Selecione pelo menos um módulo.');return}
+ try{await adminUsersCall({action:'update',kind:'staff',id,module_access:modules});alert('Módulos atualizados. O usuário verá a mudança ao entrar novamente.');await loadAdminUsers()}catch(err){alert(err.message)}
+};
 window.adminChangeRole=async(id,role)=>{try{await adminUsersCall({action:'update',kind:'staff',id,role});await loadAdminUsers()}catch(err){alert(err.message)}};
 window.adminResetPassword=async(kind,id)=>{const password=prompt('Digite a nova senha (mínimo 8 caracteres):');if(!password)return;if(password.length<8){alert('Senha muito curta.');return}try{await adminUsersCall({action:'update',kind,id,password});alert('Senha redefinida.')}catch(err){alert(err.message)}};
-$('newUserRole').addEventListener('change',()=>{const isPatient=$('newUserRole').value==='patient';$('newUserPatientField').style.display=isPatient?'flex':'none';$('newUserRoomField').style.display=isPatient?'none':'flex'});
+$('newUserRole').addEventListener('change',()=>{const isPatient=$('newUserRole').value==='patient';$('newUserPatientField').style.display=isPatient?'flex':'none';$('newUserRoomField').style.display=isPatient?'none':'flex';presetModules()});
 $('userForm').addEventListener('submit',async e=>{
  e.preventDefault();if(staff?.role!=='admin')return;
  setMessage('userFormMsg','Criando usuário...');
  try{
   const role=$('newUserRole').value;
-  await adminUsersCall({action:'create',display_name:$('newUserName').value.trim(),email:$('newUserEmail').value.trim(),password:$('newUserPassword').value,role,patient_id:role==='patient'?$('newUserPatient').value:null,room_id:role==='patient'?null:($('newUserRoom').value||null)});
+  await adminUsersCall({action:'create',display_name:$('newUserName').value.trim(),email:$('newUserEmail').value.trim(),password:$('newUserPassword').value,role,patient_id:role==='patient'?$('newUserPatient').value:null,room_id:role==='patient'?null:($('newUserRoom').value||null),module_access:role==='patient'?null:selectedModules('newUser')});
   setMessage('userFormMsg','Usuário criado com acesso de '+roleLabel(role)+'. Entregue e-mail e senha inicial à pessoa.');
-  e.target.reset();$('newUserPatientField').style.display='none';$('newUserRoomField').style.display='flex';
+  e.target.reset();$('newUserPatientField').style.display='none';$('newUserRoomField').style.display='flex';presetModules();
   await loadAdminUsers();
  }catch(err){setMessage('userFormMsg',err.message,true)}
 });
