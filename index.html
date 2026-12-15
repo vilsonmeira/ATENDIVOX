@@ -17,8 +17,8 @@
 <section id="tv" class="view hidden"><div class="topline"><div><h2>Painel da TV</h2><div class="muted">Abra esta tela em modo tela cheia na televisão usando uma conta da equipe.</div></div><button class="btn dark" onclick="document.documentElement.requestFullscreen?.()">⛶ Tela cheia</button></div><div class="tvscreen"><div class="tvhead"><div><div class="tvbrand">ATENDIVOX · PAINEL DE CHAMADAS</div><div class="tvsub">Acompanhe sua senha e dirija-se à sala indicada.</div></div><div class="tvsub" id="tvTime">--:--</div></div><div class="tvcurrent"><div><div class="tvlabel">SENHA CHAMADA</div><div class="tvcode" id="tvTicket">---</div></div><div><div class="tvlabel">SALA</div><div class="tvroom" id="tvRoom">AGUARDANDO</div></div></div><div class="tvrecent"><div class="tvrecenthead"><span>PACIENTE / SENHA</span><span style="text-align:center">ATENDIMENTO</span><span style="text-align:center">SALA</span><span style="text-align:center">HORA</span></div><div id="tvRecent"><div class="tvempty">Nenhuma chamada registrada.</div></div></div><div class="tvprivacy">Atenção: este painel exibe nomes. Use somente em ambiente interno controlado da clínica; não mostre em locais públicos sem autorização adequada.</div></div></section>
 </main></div>
 <script>
-const SUPABASE_URL='https://pzkwxlxhawrbnjbsdxpo.supabase.co';
-const SUPABASE_KEY='sb_publishable_BcTki-0Wb62BvddGw68cow_dqJvY_8o';
+const SUPABASE_URL='https://zeejleodbzmtvtowwhaq.supabase.co';
+const SUPABASE_KEY='sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd';
 const CLINIC_ID='a7d1c0b1-3f4a-4f68-9d3a-6a1e2b7c9001';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let visits=[],calls=[],rooms=[],staff=null,clinic=null,channel=null,activeView='dashboard',busy=false;
