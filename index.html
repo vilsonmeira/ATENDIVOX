@@ -6,9 +6,17 @@
 </style></head><body>
 <header><div class="brand"><div class="logo">⌁</div><div><h1>ATENDIVOX</h1><small>Sua vez. Seu atendimento.</small></div></div><div class="row"><span class="tag" id="clinicTag">Conectando...</span><span class="tag" id="clock">--:--</span><button class="btn secondary hidden" id="logoutBtn">Sair</button></div></header>
 <div id="authScreen" class="authwrap"><div class="authcard"><h2>Acesso da equipe</h2><p class="muted">Entre com o e-mail e a senha cadastrados pela administração da clínica.</p><form id="loginForm"><div class="field"><label>E-mail</label><input id="email" type="email" autocomplete="username" required placeholder="voce@clinica.com"></div><div class="field"><label>Senha</label><input id="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></div><button class="btn" id="loginBtn">Entrar no ATENDIVOX</button></form><div id="authMsg" class="statusline muted"></div><p class="muted" style="font-size:12px">Acesso restrito a usuários previamente vinculados à clínica. O cadastro de equipe é feito pelo administrador.</p></div></div>
-<div id="patientScreen" class="authwrap hidden"><div class="authcard" style="width:min(560px,100%);text-align:center"><h2>Meu atendimento</h2><div id="patientStatus" class="muted">Carregando sua senha...</div><button class="btn" id="patientRefresh" style="margin-top:16px">Atualizar</button><button class="btn secondary" id="patientLogout" style="margin-top:8px">Sair</button><p class="muted" style="font-size:12px">Atualiza automaticamente. A estimativa pode mudar conforme prioridades e urgências.</p></div></div>
+<div id="patientScreen" class="authwrap hidden"><div class="authcard" style="width:min(560px,100%);text-align:center"><h2>Meu atendimento</h2><div id="patientStatus" class="muted">Carregando sua senha...</div><div style="text-align:left;margin-top:20px"><h3>Perguntar sobre a espera</h3><div id="patientChat" class="muted" style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdff">Nenhuma mensagem ainda.</div>
+<div class="row" style="margin-top:10px"><input id="patientMessage" placeholder="Ex.: Por que está demorando?" maxlength="1000" style="flex:1"><button class="btn" id="patientSend">Enviar</button></div>
+<div id="patientChatMsg" class="statusline muted"></div></div>
+<div style="text-align:left;margin-top:20px"><h3>Avaliar o atendimento</h3>
+<div class="row"><select id="evalModule"><option value="geral">Geral</option><option value="reception">Recepção</option><option value="triage">Triagem</option><option value="doctor">Médico</option><option value="nursing">Enfermagem / Medicação</option></select>
+<select id="evalRating"><option value="5">★★★★★ Excelente</option><option value="4">★★★★ Bom</option><option value="3">★★★ Regular</option><option value="2">★★ Ruim</option><option value="1">★ Muito ruim</option></select></div>
+<div class="row" style="margin-top:10px"><input id="evalComment" placeholder="Comentário (opcional)" maxlength="1000" style="flex:1"><button class="btn green" id="evalSend">Enviar avaliação</button></div>
+<div id="evalMsg" class="statusline muted"></div></div>
+<button class="btn" id="patientRefresh" style="margin-top:16px">Atualizar</button><button class="btn secondary" id="patientLogout" style="margin-top:8px">Sair</button><p class="muted" style="font-size:12px">Atualiza automaticamente. A estimativa pode mudar conforme prioridades e urgências.</p></div></div>
 <div id="app" class="layout hidden"><nav>
-<button class="navbtn active" data-view="dashboard"><span>▦</span> Visão geral</button><button class="navbtn" data-view="reception"><span>＋</span> Recepção</button><button class="navbtn" data-view="triage"><span>♡</span> Triagem</button><button class="navbtn" data-view="doctor"><span>⚕</span> Sala do médico</button><button class="navbtn" data-view="nursing"><span>✚</span> Enfermagem / Medicação</button><button class="navbtn" data-view="ai"><span>✦</span> IA Acompanhante</button><button class="navbtn hidden" data-view="users" id="usersNav"><span>⚿</span> Usuários e acessos</button><button class="navbtn" data-view="tv"><span>▣</span> Painel da TV</button>
+<button class="navbtn active" data-view="dashboard"><span>▦</span> Visão geral</button><button class="navbtn" data-view="reception"><span>＋</span> Recepção</button><button class="navbtn" data-view="triage"><span>♡</span> Triagem</button><button class="navbtn" data-view="doctor"><span>⚕</span> Sala do médico</button><button class="navbtn" data-view="nursing"><span>✚</span> Enfermagem / Medicação</button><button class="navbtn" data-view="ai"><span>✦</span> IA Acompanhante</button><button class="navbtn" data-view="feedback"><span>✉</span> Comunicação e feedback</button><button class="navbtn hidden" data-view="users" id="usersNav"><span>⚿</span> Usuários e acessos</button><button class="navbtn" data-view="tv"><span>▣</span> Painel da TV</button>
 </nav><main class="main">
 <section id="dashboard" class="view"><div class="topline"><div><h2>Visão geral</h2><div class="muted">Fila compartilhada e atualizada em tempo real.</div></div><button class="btn" onclick="show('reception')">＋ Novo atendimento</button></div><div class="grid"><div class="card"><div class="metriclabel">Aguardando recepção</div><div class="metric" id="mWaiting">0</div></div><div class="card"><div class="metriclabel">Em triagem</div><div class="metric" id="mTriage">0</div></div><div class="card"><div class="metriclabel">Aguardando médico</div><div class="metric" id="mDoctor">0</div></div><div class="card"><div class="metriclabel">Concluídos hoje</div><div class="metric" id="mDone">0</div></div></div><div class="panel"><div class="row between"><h3>Fila de atendimento</h3><span class="pill" id="total">0 atendimentos</span></div><div id="queueTable"></div></div></section>
 <section id="reception" class="view hidden"><div class="topline"><div><h2>Recepção</h2><div class="muted">Cadastro e emissão de senha.</div></div></div><div class="panel"><h3>Novo paciente</h3><form id="patientForm" class="form"><div class="field"><label>Nome completo</label><input id="pname" required maxlength="140" placeholder="Nome do paciente"></div><div class="field"><label>Telefone (opcional)</label><input id="phone" maxlength="25" placeholder="(11) 99999-9999"></div><div class="field"><label>Tipo de atendimento</label><select id="service"><option>Consulta</option><option>Retorno</option><option>Exame</option><option>Procedimento</option></select></div><div class="field"><label>Prioridade</label><select id="priority"><option value="normal">Normal</option><option value="preferencial">Preferencial</option><option value="urgente">Urgente</option></select></div><div class="field"><label>Foto do paciente (primeiro cadastro)</label><div class="row"><img id="photoPreview" class="photopreview" alt="Prévia da foto do paciente"><input id="patientPhoto" type="file" accept="image/*" capture="environment"></div><small class="muted">Toque para tirar a foto com a câmera ou escolher da galeria. A foto fica salva no cadastro, em área privada da clínica. Peça autorização do paciente.</small></div><div class="field" style="justify-content:end"><button class="btn">Emitir senha</button></div></form><div id="formMsg" class="statusline muted"></div><div id="printPanel"><div id="printTicket"><div style="font-weight:900;letter-spacing:1px;color:#123e70">ATENDIVOX</div><div class="muted" id="printPatient"></div><div class="muted">Sua senha</div><div class="ticket" id="printCode">---</div><div id="printQr"></div><div><b>Aponte a câmera do celular para o QR Code</b></div><div class="muted" style="font-size:13px">Acompanhe sua senha e quantas pessoas estão na sua frente durante o atendimento na clínica. Não compartilhe este código.</div></div><div class="row noprint" style="justify-content:center;margin-top:14px"><button class="btn" onclick="window.print()">🖨 Imprimir senha com QR Code</button><a class="btn green" id="whatsBtn" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:none">Enviar link no WhatsApp</a><button class="btn secondary" onclick="document.getElementById('printPanel').style.display='none'">Fechar</button></div></div></div><div class="panel"><h3>Últimas senhas emitidas</h3><div id="recent"></div></div></section>
@@ -21,6 +29,17 @@
 <div class="panel"><div class="row between"><h3>Pacientes acompanhados</h3><input id="aiSearch" placeholder="Buscar paciente ou senha" style="min-width:220px"></div><div id="aiPatients" class="aigrid" style="margin-top:12px"></div></div>
 <div class="panel"><h3>Linha do tempo do paciente</h3><div id="aiTimeline" class="muted">Toque em um paciente acima para ver a jornada completa e ouvir a orientação.</div></div>
 <div class="note">Este módulo acompanha o paciente pelos registros do ATENDIVOX (recepção, triagem, chamada, consulta e medicação) nos setores onde o sistema estiver instalado e sendo usado pela equipe. Ele não usa câmeras nem rastreia a localização física da pessoa; as recomendações são de apoio e não substituem a avaliação dos profissionais.</div></section>
+<section id="feedback" class="view hidden"><div class="topline"><div><h2>Comunicação e feedback</h2><div class="muted" id="feedbackSubtitle">Mensagens, avaliações e apoio entre administrador e equipe.</div></div></div>
+<div class="panel" id="adminPatientMessagesPanel"><h3>Mensagens dos pacientes</h3><div id="adminPatientMessages" class="muted">Carregando...</div></div>
+<div class="panel" id="adminEvaluationsPanel"><h3>Avaliações do atendimento</h3><div id="adminEvaluations" class="muted">Carregando...</div></div>
+<div class="panel"><h3 id="teamFeedbackFormTitle">Relatar dificuldade ou dar feedback</h3>
+<form id="teamFeedbackForm" class="form">
+<div class="field"><label>Módulo</label><select id="tfModule"><option value="reception">Recepção</option><option value="triage">Triagem</option><option value="doctor">Sala do médico</option><option value="nursing">Enfermagem / Medicação</option><option value="ai">IA Acompanhante</option><option value="tv">Painel da TV</option><option value="dashboard">Visão geral</option></select></div>
+<div class="field"><label>Tipo</label><select id="tfKind"><option value="dificuldade">Estou com dificuldade</option><option value="falta_insumos">Falta de insumos</option><option value="feedback">Feedback</option><option value="outro">Outro motivo</option></select></div>
+<div class="field" style="flex-basis:100%"><label>Mensagem</label><input id="tfMessage" required maxlength="1500" placeholder="Descreva com calma o que está acontecendo"></div>
+<div class="field" style="justify-content:end"><button class="btn">Enviar</button></div></form>
+<div id="tfMsg" class="statusline muted"></div></div>
+<div class="panel"><h3>Feedbacks e relatos</h3><div id="teamFeedbackList" class="muted">Carregando...</div></div></section>
 <section id="users" class="view hidden"><div class="topline"><div><h2>Usuários e acessos</h2><div class="muted">Somente o administrador cria, altera função, redefine senha e ativa/desativa acessos. Cada usuário entra somente na sua função.</div></div></div>
 <div class="panel"><h3>Novo usuário</h3><form id="userForm" class="form">
 <div class="field"><label>Nome</label><input id="newUserName" required maxlength="120" placeholder="Nome completo"></div>
@@ -66,7 +85,7 @@ async function boot(){
  if(staff.room_id)$('room').value=staff.room_id;
  applyRoleAccess();
  await loadData();
- if(staff.role==='admin')loadAdminUsers();
+ loadFeedbackData();if(staff.role==='admin')loadAdminUsers();
  if(channel)await db.removeChannel(channel);
  channel=db.channel('atendivox-live-'+staff.clinic_id).on('postgres_changes',{event:'*',schema:'public',table:'atendivox_visits',filter:'clinic_id=eq.'+staff.clinic_id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'atendivox_call_events'},()=>loadData()).subscribe();
 }
@@ -162,9 +181,9 @@ function aiTimeline(id){
 window.aiSelect=id=>{aiSelectedVisitId=id;aiTimeline(id);document.getElementById('aiTimeline').scrollIntoView({behavior:'smooth',block:'center'})};
 window.aiSpeak=id=>{const v=visits.find(x=>x.id===id);if(!v)return;const st=aiStage(v);const name=(v.patient.full_name||'').replace(/\(fictício\)/gi,'').trim();speak(name+'. Sua senha é '+v.ticket_code+'. Você está na etapa: '+st[1]+'. Próximo passo: '+st[2]+'.')};
 document.addEventListener('input',e=>{if(e.target.id==='aiSearch')renderAI()});
-const roleViews={admin:['dashboard','reception','triage','doctor','nursing','ai','users','tv'],reception:['dashboard','reception','ai','tv'],triage:['triage','ai'],doctor:['doctor','ai'],nursing:['nursing','ai']};
+const roleViews={admin:['dashboard','reception','triage','doctor','nursing','ai','feedback','users','tv'],reception:['dashboard','reception','ai','feedback','tv'],triage:['triage','ai','feedback'],doctor:['doctor','ai','feedback'],nursing:['nursing','ai','feedback']};
 const roleHome={admin:'dashboard',reception:'reception',triage:'triage',doctor:'doctor',nursing:'nursing'};
-const moduleLabels={dashboard:'Visão geral',reception:'Recepção',triage:'Triagem',doctor:'Sala do médico',nursing:'Enfermagem / Medicação',ai:'IA Acompanhante',tv:'Painel da TV',users:'Usuários e acessos'};
+const moduleLabels={dashboard:'Visão geral',reception:'Recepção',triage:'Triagem',doctor:'Sala do médico',nursing:'Enfermagem / Medicação',ai:'IA Acompanhante',tv:'Painel da TV',feedback:'Comunicação e feedback',users:'Usuários e acessos'};
 function allowedModules(){
  if(staff.role==='admin')return roleViews.admin;
  const custom=Array.isArray(staff.module_access)&&staff.module_access.length?staff.module_access.filter(m=>m!=='users'):null;
@@ -177,7 +196,7 @@ function applyRoleAccess(){
 }
 const _show=show;
 show=function(v){const allowed=staff?allowedModules():[];if(staff&&!allowed.includes(v))v=allowed[0]||roleHome[staff.role]||'dashboard';_show(v)};
-async function loadPatientStatus(){
+async function loadPatientStatus(){ loadPatientChat();
  const {data,error}=patientToken?await db.rpc('atendivox_patient_queue_by_token',{p_token:patientToken}):await db.rpc('atendivox_patient_queue_status');
  const el=$('patientStatus');
  if(error||!data?.found){el.innerHTML='<div class="note">Este acesso expirou ou o atendimento foi encerrado. Procure a recepção se ainda estiver na clínica.</div>';return}
@@ -246,6 +265,78 @@ $('userForm').addEventListener('submit',async e=>{
   e.target.reset();$('newUserPatientField').style.display='none';$('newUserRoomField').style.display='flex';presetModules();
   await loadAdminUsers();
  }catch(err){setMessage('userFormMsg',err.message,true)}
+});
+async function loadPatientChat(){
+ const {data}=await db.rpc('atendivox_patient_messages_list',{p_token:patientToken});
+ const msgs=data?.messages||[];
+ $('patientChat').innerHTML=msgs.length?msgs.map(m=>'<div style="margin:8px 0;text-align:'+(m.sender_type==='patient'?'right':'left')+'"><span class="pill" style="display:inline-block;max-width:90%;white-space:normal;text-align:left">'+(m.sender_type==='patient'?'Você: ':'Clínica: ')+esc(m.body)+'</span><div class="muted" style="font-size:11px">'+new Date(m.created_at).toLocaleString('pt-BR')+'</div></div>').join(''):'Nenhuma mensagem ainda. Pergunte aqui se a espera estiver longa.';
+ $('patientChat').scrollTop=$('patientChat').scrollHeight;
+}
+$('patientSend').onclick=async()=>{
+ const body=$('patientMessage').value.trim();if(!body)return;
+ const {error}=await db.rpc('atendivox_patient_send_message',{p_body:body,p_token:patientToken});
+ if(error){setMessage('patientChatMsg',error.message,true);return}
+ $('patientMessage').value='';setMessage('patientChatMsg','Mensagem enviada. O administrador responderá aqui.');
+ await loadPatientChat();
+};
+$('evalSend').onclick=async()=>{
+ const {error}=await db.rpc('atendivox_patient_evaluate',{p_rating:Number($('evalRating').value),p_module:$('evalModule').value,p_comment:$('evalComment').value.trim(),p_token:patientToken});
+ if(error){setMessage('evalMsg',error.message,true);return}
+ $('evalComment').value='';setMessage('evalMsg','Obrigado pela avaliação!');
+};
+const kindLabel=k=>({feedback:'Feedback',dificuldade:'Dificuldade',falta_insumos:'Falta de insumos',outro:'Outro'}[k]||k);
+async function loadFeedbackData(){
+ if(!staff)return;
+ const isAdmin=staff.role==='admin';
+ $('adminPatientMessagesPanel').style.display=isAdmin?'block':'none';
+ $('adminEvaluationsPanel').style.display=isAdmin?'block':'none';
+ $('feedbackSubtitle').textContent=isAdmin
+   ?'Responda aos pacientes com o motivo real da espera, veja avaliações e dê feedback à equipe de cada módulo.'
+   :'Relate dificuldades, falta de insumos ou outros motivos. O administrador responde aqui, de forma razoável, e também envia feedbacks para o seu módulo.';
+ $('teamFeedbackFormTitle').textContent=isAdmin?'Enviar feedback para um módulo da equipe':'Relatar dificuldade, falta de insumos ou outro motivo';
+ if(isAdmin){
+  const {data:msgs}=await db.from('atendivox_patient_messages').select('id,visit_id,patient_id,sender_type,body,created_at,atendivox_patients(full_name),atendivox_visits(ticket_code,status)').eq('clinic_id',staff.clinic_id).order('created_at',{ascending:true}).limit(300);
+  const byVisit={};(msgs||[]).forEach(m=>{(byVisit[m.visit_id]=byVisit[m.visit_id]||[]).push(m)});
+  const threads=Object.values(byVisit).sort((a,b)=>new Date(b[b.length-1].created_at)-new Date(a[a.length-1].created_at));
+  $('adminPatientMessages').innerHTML=threads.length?threads.map(th=>{const f=th[0];return '<div style="border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px"><b>'+esc(f.atendivox_patients?.full_name||'Paciente')+'</b> <span class="pill">Senha '+esc(f.atendivox_visits?.ticket_code||'')+'</span> <span class="muted">'+esc(label(f.atendivox_visits?.status||''))+'</span>'
+    +th.map(m=>'<div style="margin:8px 0"><b>'+(m.sender_type==='patient'?'Paciente':'Administrador')+':</b> '+esc(m.body)+' <span class="muted" style="font-size:11px">'+new Date(m.created_at).toLocaleString('pt-BR')+'</span></div>').join('')
+    +'<div class="row"><input id="reply-'+f.visit_id+'" placeholder="Responda com o motivo real da espera" maxlength="1000" style="flex:1"><button class="btn" onclick="adminReplyPatient(\''+f.visit_id+'\',\''+f.patient_id+'\')">Responder</button></div></div>'}).join('')
+    :'<div class="empty">Nenhuma mensagem de paciente ainda.</div>';
+  const {data:evals}=await db.from('atendivox_evaluations').select('module,rating,comment,created_at,atendivox_patients(full_name)').eq('clinic_id',staff.clinic_id).order('created_at',{ascending:false}).limit(100);
+  const avg=evals?.length?(evals.reduce((s,e)=>s+e.rating,0)/evals.length).toFixed(1):null;
+  $('adminEvaluations').innerHTML=(avg?'<p><b>Média: '+avg+' ★</b> em '+evals.length+' avaliação(ões)</p>':'')
+    +((evals||[]).map(e=>'<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+'★'.repeat(e.rating)+'</b> · '+esc(moduleLabels[e.module]||e.module)+' · '+esc(e.atendivox_patients?.full_name||'Paciente')+'<div class="muted">'+esc(e.comment||'Sem comentário')+' · '+new Date(e.created_at).toLocaleString('pt-BR')+'</div></div>').join('')||'<div class="empty">Nenhuma avaliação ainda.</div>');
+ }
+ const {data:items,error}=await db.from('atendivox_team_feedback').select('*').eq('clinic_id',staff.clinic_id).order('created_at',{ascending:false}).limit(100);
+ if(error){$('teamFeedbackList').textContent=error.message;return}
+ $('teamFeedbackList').innerHTML=(items||[]).map(i=>'<div style="border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px"><span class="pill">'+esc(kindLabel(i.kind))+'</span> <span class="pill">'+esc(moduleLabels[i.target_module]||i.target_module)+'</span> <span class="pill '+(i.status==='resolvido'?'green':'amber')+'">'+esc(i.status)+'</span><div style="margin:9px 0"><b>'+esc(i.author_name)+':</b> '+esc(i.message)+'</div><div class="muted" style="font-size:12px">'+new Date(i.created_at).toLocaleString('pt-BR')+'</div>'
+  +(i.admin_response?'<div class="note" style="margin-top:10px"><b>Resposta do administrador:</b> '+esc(i.admin_response)+'</div>':'')
+  +(isAdmin?'<div class="row" style="margin-top:10px"><input id="tfReply-'+i.id+'" placeholder="Resposta razoável e encaminhamento" maxlength="1500" style="flex:1"><button class="btn" onclick="adminReplyFeedback(\''+i.id+'\',false)">Responder</button><button class="btn green" onclick="adminReplyFeedback(\''+i.id+'\',true)">Responder e resolver</button></div>':'')
+  +'</div>').join('')||'<div class="empty">Nenhum feedback ou relato ainda.</div>';
+}
+window.adminReplyPatient=async(visitId,patientId)=>{
+ const body=$('reply-'+visitId).value.trim();if(!body)return;
+ const {error}=await db.from('atendivox_patient_messages').insert({clinic_id:staff.clinic_id,visit_id:visitId,patient_id:patientId,sender_type:'admin',body});
+ if(error){alert(error.message);return}
+ await loadFeedbackData();
+};
+window.adminReplyFeedback=async(id,resolve)=>{
+ const response=$('tfReply-'+id).value.trim();if(!response){alert('Escreva a resposta.');return}
+ const {error}=await db.from('atendivox_team_feedback').update({admin_response:response,status:resolve?'resolvido':'respondido',updated_at:new Date().toISOString()}).eq('id',id);
+ if(error){alert(error.message);return}
+ await loadFeedbackData();
+};
+$('teamFeedbackForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!staff)return;
+ const isAdmin=staff.role==='admin';
+ const {error}=await db.from('atendivox_team_feedback').insert({
+   clinic_id:staff.clinic_id,author_staff_id:staff.id,author_name:staff.display_name,
+   target_module:$('tfModule').value,kind:isAdmin?'feedback':$('tfKind').value,message:$('tfMessage').value.trim()
+ });
+ if(error){setMessage('tfMsg',error.message,true);return}
+ $('tfMessage').value='';
+ setMessage('tfMsg',isAdmin?'Feedback enviado para o módulo.':'Relato enviado ao administrador.');
+ await loadFeedbackData();
 });
 window.setStatusById=(id,s,roomId=null,eventType=null)=>{const v=visits.find(x=>x.id===id);if(v)setStatus(v,s,roomId,eventType)};
 window.callById=id=>{const v=visits.find(x=>x.id===id);if(v)setStatus(v,'chamado',$('room').value,'chamada')};
