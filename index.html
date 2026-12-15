@@ -16,7 +16,7 @@
 <div id="evalMsg" class="statusline muted"></div></div>
 <button class="btn" id="patientRefresh" style="margin-top:16px">Atualizar</button><button class="btn secondary" id="patientLogout" style="margin-top:8px">Sair</button><p class="muted" style="font-size:12px">Atualiza automaticamente. A estimativa pode mudar conforme prioridades e urgências.</p></div></div>
 <div id="app" class="layout hidden"><nav>
-<button class="navbtn active" data-view="dashboard"><span>▦</span> Visão geral</button><button class="navbtn" data-view="reception"><span>＋</span> Recepção</button><button class="navbtn" data-view="triage"><span>♡</span> Triagem</button><button class="navbtn" data-view="doctor"><span>⚕</span> Sala do médico</button><button class="navbtn" data-view="nursing"><span>✚</span> Enfermagem / Medicação</button><button class="navbtn" data-view="ai"><span>✦</span> IA Acompanhante</button><button class="navbtn" data-view="feedback"><span>✉</span> Comunicação e feedback</button><button class="navbtn hidden" data-view="users" id="usersNav"><span>⚿</span> Usuários e acessos</button><button class="navbtn" data-view="tv"><span>▣</span> Painel da TV</button>
+<button class="navbtn active" data-view="dashboard"><span>▦</span> Visão geral</button><button class="navbtn" data-view="reception"><span>＋</span> Recepção</button><button class="navbtn" data-view="triage"><span>♡</span> Triagem</button><button class="navbtn" data-view="doctor"><span>⚕</span> Sala do médico</button><button class="navbtn" data-view="nursing"><span>✚</span> Enfermagem / Medicação</button><button class="navbtn" data-view="ai"><span>✦</span> IA Acompanhante</button><button class="navbtn" data-view="operations"><span>⚙</span> Especialidades e operações</button><button class="navbtn" data-view="feedback"><span>✉</span> Comunicação e feedback</button><button class="navbtn hidden" data-view="users" id="usersNav"><span>⚿</span> Usuários e acessos</button><button class="navbtn" data-view="tv"><span>▣</span> Painel da TV</button>
 </nav><main class="main">
 <section id="dashboard" class="view"><div class="topline"><div><h2>Visão geral</h2><div class="muted">Fila compartilhada e atualizada em tempo real.</div></div><button class="btn" onclick="show('reception')">＋ Novo atendimento</button></div><div class="grid"><div class="card"><div class="metriclabel">Aguardando recepção</div><div class="metric" id="mWaiting">0</div></div><div class="card"><div class="metriclabel">Em triagem</div><div class="metric" id="mTriage">0</div></div><div class="card"><div class="metriclabel">Aguardando médico</div><div class="metric" id="mDoctor">0</div></div><div class="card"><div class="metriclabel">Concluídos hoje</div><div class="metric" id="mDone">0</div></div></div><div class="panel"><div class="row between"><h3>Fila de atendimento</h3><span class="pill" id="total">0 atendimentos</span></div><div id="queueTable"></div></div></section>
 <section id="reception" class="view hidden"><div class="topline"><div><h2>Recepção</h2><div class="muted">Cadastro e emissão de senha.</div></div></div><div class="panel"><h3>Novo paciente</h3><form id="patientForm" class="form"><div class="field"><label>Nome completo</label><input id="pname" required maxlength="140" placeholder="Nome do paciente"></div><div class="field"><label>Telefone (opcional)</label><input id="phone" maxlength="25" placeholder="(11) 99999-9999"></div><div class="field"><label>Tipo de atendimento</label><select id="service"><option>Consulta</option><option>Retorno</option><option>Exame</option><option>Procedimento</option></select></div><div class="field"><label>Prioridade</label><select id="priority"><option value="normal">Normal</option><option value="preferencial">Preferencial</option><option value="urgente">Urgente</option></select></div><div class="field"><label>Foto do paciente (primeiro cadastro)</label><div class="row"><img id="photoPreview" class="photopreview" alt="Prévia da foto do paciente"><input id="patientPhoto" type="file" accept="image/*" capture="environment"></div><small class="muted">Toque para tirar a foto com a câmera ou escolher da galeria. A foto fica salva no cadastro, em área privada da clínica. Peça autorização do paciente.</small></div><div class="field" style="justify-content:end"><button class="btn">Emitir senha</button></div></form><div id="formMsg" class="statusline muted"></div><div id="printPanel"><div id="printTicket"><div style="font-weight:900;letter-spacing:1px;color:#123e70">ATENDIVOX</div><div class="muted" id="printPatient"></div><div class="muted">Sua senha</div><div class="ticket" id="printCode">---</div><div id="printQr"></div><div><b>Aponte a câmera do celular para o QR Code</b></div><div class="muted" style="font-size:13px">Acompanhe sua senha e quantas pessoas estão na sua frente durante o atendimento na clínica. Não compartilhe este código.</div></div><div class="row noprint" style="justify-content:center;margin-top:14px"><button class="btn" onclick="window.print()">🖨 Imprimir senha com QR Code</button><a class="btn green" id="whatsBtn" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:none">Enviar link no WhatsApp</a><button class="btn secondary" onclick="document.getElementById('printPanel').style.display='none'">Fechar</button></div></div></div><div class="panel"><h3>Últimas senhas emitidas</h3><div id="recent"></div></div></section>
@@ -29,6 +29,36 @@
 <div class="panel"><div class="row between"><h3>Pacientes acompanhados</h3><input id="aiSearch" placeholder="Buscar paciente ou senha" style="min-width:220px"></div><div id="aiPatients" class="aigrid" style="margin-top:12px"></div></div>
 <div class="panel"><h3>Linha do tempo do paciente</h3><div id="aiTimeline" class="muted">Toque em um paciente acima para ver a jornada completa e ouvir a orientação.</div></div>
 <div class="note">Este módulo acompanha o paciente pelos registros do ATENDIVOX (recepção, triagem, chamada, consulta e medicação) nos setores onde o sistema estiver instalado e sendo usado pela equipe. Ele não usa câmeras nem rastreia a localização física da pessoa; as recomendações são de apoio e não substituem a avaliação dos profissionais.</div></section>
+<section id="operations" class="view hidden"><div class="topline"><div><h2>Especialidades, procedimentos, aparelhos e operações</h2><div class="muted">Estrutura da clínica no modelo SUS. O administrador ativa/desativa itens com problema técnico e gerencia manutenção, limpeza, compras, segurança e suporte do sistema.</div></div></div>
+<div class="panel" id="subscriptionPanel"><h3>Assinatura do ATENDIVOX</h3><div id="subscriptionInfo" class="muted">Carregando...</div>
+<div class="row" id="subscriptionAdmin" style="margin-top:12px;display:none"><div class="field"><label>Mensalidade (R$)</label><input id="subPrice" type="number" min="0" step="0.01"></div>
+<button class="btn green" onclick="adminActivateSubscription()">Confirmar pagamento e ativar 30 dias</button>
+<button class="btn secondary" onclick="adminExtendTrial()">Estender teste por 7 dias</button>
+<button class="btn warn" onclick="adminSavePrice()">Salvar mensalidade</button></div></div>
+<div class="panel"><div class="row between"><h3>Catálogos da clínica</h3><input id="catalogSearch" placeholder="Buscar especialidade, procedimento ou aparelho" style="min-width:260px"></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:12px">
+<div class="card"><div class="metriclabel">Especialidades ativas</div><div class="metric" id="specCount">0</div></div>
+<div class="card"><div class="metriclabel">Procedimentos ativos</div><div class="metric" id="procCount">0</div></div>
+<div class="card"><div class="metriclabel">Aparelhos funcionando</div><div class="metric" id="equipCount">0</div></div>
+<div class="card"><div class="metriclabel">Chamados abertos</div><div class="metric" id="opsOpenCount">0</div></div></div>
+<form id="catalogForm" class="form" style="margin-top:14px;display:none">
+<div class="field"><label>Adicionar ao catálogo</label><select id="catalogType"><option value="atendivox_specialties">Especialidade</option><option value="atendivox_procedures">Procedimento</option><option value="atendivox_equipment">Aparelho / equipamento</option></select></div>
+<div class="field"><label>Nome</label><input id="catalogName" required maxlength="160"></div>
+<div class="field"><label>Categoria / local</label><input id="catalogCategory" maxlength="120"></div>
+<div class="field" style="justify-content:end"><button class="btn">Adicionar</button></div></form>
+<div id="catalogMsg" class="statusline muted"></div></div>
+<div class="panel"><h3>Especialidades</h3><div id="specialtiesList"></div></div>
+<div class="panel"><h3>Procedimentos</h3><div id="proceduresList"></div></div>
+<div class="panel"><h3>Aparelhos e equipamentos</h3><div id="equipmentList"></div></div>
+<div class="panel"><h3>Novo chamado / solicitação</h3>
+<form id="opsForm" class="form">
+<div class="field"><label>Área</label><select id="opsArea"><option value="manutencao">Manutenção</option><option value="limpeza">Limpeza</option><option value="compras_equipamentos">Compras de equipamentos</option><option value="compras_limpeza">Compras de limpeza</option><option value="seguranca">Segurança</option><option value="manutencao_sistema">Manutenção do sistema</option></select></div>
+<div class="field"><label>Prioridade</label><select id="opsPriority"><option value="baixa">Baixa</option><option value="normal">Normal</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></div>
+<div class="field"><label>Título</label><input id="opsTitle" required maxlength="160" placeholder="Ex.: Ar-condicionado da triagem parou"></div>
+<div class="field" style="flex-basis:100%"><label>Descrição</label><input id="opsDescription" maxlength="1000" placeholder="Detalhes do problema ou da compra necessária"></div>
+<div class="field" style="justify-content:end"><button class="btn">Abrir chamado</button></div></form>
+<div id="opsMsg" class="statusline muted"></div></div>
+<div class="panel"><h3>Chamados e solicitações</h3><div id="opsList"></div></div></section>
 <section id="feedback" class="view hidden"><div class="topline"><div><h2>Comunicação e feedback</h2><div class="muted" id="feedbackSubtitle">Mensagens, avaliações e apoio entre administrador e equipe.</div></div></div>
 <div class="panel" id="adminPatientMessagesPanel"><h3>Mensagens dos pacientes</h3><div id="adminPatientMessages" class="muted">Carregando...</div></div>
 <div class="panel" id="adminEvaluationsPanel"><h3>Avaliações do atendimento</h3><div id="adminEvaluations" class="muted">Carregando...</div></div>
@@ -45,7 +75,7 @@
 <div class="field"><label>Nome</label><input id="newUserName" required maxlength="120" placeholder="Nome completo"></div>
 <div class="field"><label>E-mail (login)</label><input id="newUserEmail" type="email" required placeholder="usuario@clinica.com"></div>
 <div class="field"><label>Senha inicial</label><input id="newUserPassword" type="text" required minlength="8" placeholder="Mínimo 8 caracteres"></div>
-<div class="field"><label>Função</label><select id="newUserRole"><option value="reception">Recepção</option><option value="triage">Triagem</option><option value="doctor">Médico</option><option value="nursing">Enfermagem / Medicação</option><option value="patient">Paciente</option><option value="admin">Administrador</option></select></div>
+<div class="field"><label>Função</label><select id="newUserRole"><option value="reception">Recepção</option><option value="triage">Triagem</option><option value="doctor">Médico</option><option value="nursing">Enfermagem / Medicação</option><option value="maintenance">Manutenção</option><option value="cleaning">Limpeza</option><option value="purchasing">Compras</option><option value="security">Segurança</option><option value="it_support">Manutenção do sistema</option><option value="patient">Paciente</option><option value="admin">Administrador</option></select></div>
 <div class="field" id="newUserPatientField" style="display:none"><label>Paciente cadastrado</label><select id="newUserPatient"></select></div>
 <div class="field" id="newUserRoomField"><label>Sala (opcional)</label><select id="newUserRoom"><option value="">Sem sala fixa</option></select></div>
 <div class="field" style="flex-basis:100%"><label>Módulos que este usuário pode acessar (o administrador escolhe)</label><div class="row" id="newUserModules"></div><small class="muted">Somente o administrador vê todos os módulos e a tela de usuários. Para os demais, aparecem apenas os módulos marcados aqui.</small></div>
@@ -85,7 +115,7 @@ async function boot(){
  if(staff.room_id)$('room').value=staff.room_id;
  applyRoleAccess();
  await loadData();
- loadFeedbackData();if(staff.role==='admin')loadAdminUsers();
+ loadFeedbackData();loadOperationsData();if(staff.role==='admin')loadAdminUsers();
  if(channel)await db.removeChannel(channel);
  channel=db.channel('atendivox-live-'+staff.clinic_id).on('postgres_changes',{event:'*',schema:'public',table:'atendivox_visits',filter:'clinic_id=eq.'+staff.clinic_id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'atendivox_call_events'},()=>loadData()).subscribe();
 }
@@ -181,9 +211,9 @@ function aiTimeline(id){
 window.aiSelect=id=>{aiSelectedVisitId=id;aiTimeline(id);document.getElementById('aiTimeline').scrollIntoView({behavior:'smooth',block:'center'})};
 window.aiSpeak=id=>{const v=visits.find(x=>x.id===id);if(!v)return;const st=aiStage(v);const name=(v.patient.full_name||'').replace(/\(fictício\)/gi,'').trim();speak(name+'. Sua senha é '+v.ticket_code+'. Você está na etapa: '+st[1]+'. Próximo passo: '+st[2]+'.')};
 document.addEventListener('input',e=>{if(e.target.id==='aiSearch')renderAI()});
-const roleViews={admin:['dashboard','reception','triage','doctor','nursing','ai','feedback','users','tv'],reception:['dashboard','reception','ai','feedback','tv'],triage:['triage','ai','feedback'],doctor:['doctor','ai','feedback'],nursing:['nursing','ai','feedback']};
-const roleHome={admin:'dashboard',reception:'reception',triage:'triage',doctor:'doctor',nursing:'nursing'};
-const moduleLabels={dashboard:'Visão geral',reception:'Recepção',triage:'Triagem',doctor:'Sala do médico',nursing:'Enfermagem / Medicação',ai:'IA Acompanhante',tv:'Painel da TV',feedback:'Comunicação e feedback',users:'Usuários e acessos'};
+const roleViews={admin:['dashboard','reception','triage','doctor','nursing','ai','operations','feedback','users','tv'],reception:['dashboard','reception','ai','operations','feedback','tv'],triage:['triage','ai','operations','feedback'],doctor:['doctor','ai','operations','feedback'],nursing:['nursing','ai','operations','feedback'],maintenance:['operations','feedback'],cleaning:['operations','feedback'],purchasing:['operations','feedback'],security:['operations','feedback'],it_support:['operations','feedback']};
+const roleHome={admin:'dashboard',reception:'reception',triage:'triage',doctor:'doctor',nursing:'nursing',maintenance:'operations',cleaning:'operations',purchasing:'operations',security:'operations',it_support:'operations'};
+const moduleLabels={dashboard:'Visão geral',reception:'Recepção',triage:'Triagem',doctor:'Sala do médico',nursing:'Enfermagem / Medicação',ai:'IA Acompanhante',tv:'Painel da TV',feedback:'Comunicação e feedback',operations:'Especialidades e operações',users:'Usuários e acessos'};
 function allowedModules(){
  if(staff.role==='admin')return roleViews.admin;
  const custom=Array.isArray(staff.module_access)&&staff.module_access.length?staff.module_access.filter(m=>m!=='users'):null;
@@ -212,7 +242,7 @@ async function loadPatientStatus(){ loadPatientChat();
 }
 $('patientRefresh').onclick=loadPatientStatus;
 $('patientLogout').onclick=async()=>{if(patientTimer)clearInterval(patientTimer);sessionStorage.removeItem('atendivoxPatientToken');patientToken=null;await db.auth.signOut();patientAccount=null;$('patientScreen').classList.add('hidden');$('authScreen').classList.remove('hidden');$('clinicTag').textContent='Acesso encerrado'};
-const roleLabel=r=>({admin:'Administrador',reception:'Recepção',triage:'Triagem',doctor:'Médico',nursing:'Enfermagem',patient:'Paciente'}[r]||r);
+const roleLabel=r=>({admin:'Administrador',reception:'Recepção',triage:'Triagem',doctor:'Médico',nursing:'Enfermagem',maintenance:'Manutenção',cleaning:'Limpeza',purchasing:'Compras',security:'Segurança',it_support:'Manutenção do sistema',patient:'Paciente'}[r]||r);
 async function adminUsersCall(body){
  const {data,error}=await db.functions.invoke('atendivox-admin-users',{body});
  if(error)throw new Error(error.message||'Erro ao gerenciar usuário');
@@ -239,7 +269,7 @@ async function loadAdminUsers(){
   presetModules();
   $('newUserPatient').innerHTML=(patients||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('');
   $('newUserRoom').innerHTML='<option value="">Sem sala fixa</option>'+rooms.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('');
-  $('staffUsers').innerHTML=(result.staff||[]).map(u=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(u.display_name)+'</b><div class="muted">'+esc(u.email||'sem login vinculado')+' · '+esc(roleLabel(u.role))+' · '+(u.active?'ativo':'desativado')+'</div></div><div class="row"><select onchange="adminChangeRole(\''+u.id+'\',this.value)">'+['reception','triage','doctor','nursing','admin'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+roleLabel(r)+'</option>').join('')+'</select><button class="btn secondary" onclick="adminResetPassword(\'staff\',\''+u.id+'\')">Nova senha</button><button class="btn '+(u.active?'warn':'green')+'" onclick="adminToggleUser(\'staff\',\''+u.id+'\','+(!u.active)+')">'+(u.active?'Desativar':'Ativar')+'</button></div>'
+  $('staffUsers').innerHTML=(result.staff||[]).map(u=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(u.display_name)+'</b><div class="muted">'+esc(u.email||'sem login vinculado')+' · '+esc(roleLabel(u.role))+' · '+(u.active?'ativo':'desativado')+'</div></div><div class="row"><select onchange="adminChangeRole(\''+u.id+'\',this.value)">'+['reception','triage','doctor','nursing','maintenance','cleaning','purchasing','security','it_support','admin'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+roleLabel(r)+'</option>').join('')+'</select><button class="btn secondary" onclick="adminResetPassword(\'staff\',\''+u.id+'\')">Nova senha</button><button class="btn '+(u.active?'warn':'green')+'" onclick="adminToggleUser(\'staff\',\''+u.id+'\','+(!u.active)+')">'+(u.active?'Desativar':'Ativar')+'</button></div>'
   +(u.role==='admin'?'<div class="muted" style="flex-basis:100%">Administrador: acesso a todos os módulos.</div>'
     :'<details style="flex-basis:100%"><summary style="cursor:pointer;font-weight:700;color:#15558a">Módulos liberados para este usuário</summary><div class="row" style="margin:10px 0">'+moduleCheckboxes('edit-'+u.id,(u.module_access&&u.module_access.length?u.module_access:(roleViews[u.role]||[])))+'</div><button class="btn secondary" onclick="adminSaveModules(\''+u.id+'\')">Salvar módulos</button></details>')
   +'</div>').join('')||'<div class="empty">Nenhum usuário de equipe.</div>';
@@ -338,6 +368,104 @@ $('teamFeedbackForm').addEventListener('submit',async e=>{
  setMessage('tfMsg',isAdmin?'Feedback enviado para o módulo.':'Relato enviado ao administrador.');
  await loadFeedbackData();
 });
+let catalogData={specialties:[],procedures:[],equipment:[],requests:[],subscription:null};
+const opsAreaLabel=a=>({manutencao:'Manutenção',limpeza:'Limpeza',compras_equipamentos:'Compras de equipamentos',compras_limpeza:'Compras de limpeza',seguranca:'Segurança',manutencao_sistema:'Manutenção do sistema'}[a]||a);
+async function loadOperationsData(){
+ if(!staff)return;
+ const isAdmin=staff.role==='admin';
+ $('catalogForm').style.display=isAdmin?'flex':'none';
+ $('subscriptionAdmin').style.display=isAdmin?'flex':'none';
+ const [spec,proc,equip,req,sub]=await Promise.all([
+  db.from('atendivox_specialties').select('*').eq('clinic_id',staff.clinic_id).order('name'),
+  db.from('atendivox_procedures').select('*').eq('clinic_id',staff.clinic_id).order('name'),
+  db.from('atendivox_equipment').select('*').eq('clinic_id',staff.clinic_id).order('name'),
+  db.from('atendivox_operations_requests').select('*').eq('clinic_id',staff.clinic_id).order('created_at',{ascending:false}).limit(100),
+  db.from('atendivox_subscription').select('*').eq('clinic_id',staff.clinic_id).maybeSingle()
+ ]);
+ catalogData={specialties:spec.data||[],procedures:proc.data||[],equipment:equip.data||[],requests:req.data||[],subscription:sub.data||null};
+ renderOperations();
+}
+function catalogRows(items,table){
+ const q=($('catalogSearch').value||'').toLowerCase();
+ const isAdmin=staff.role==='admin';
+ const list=items.filter(i=>!q||i.name.toLowerCase().includes(q)||(i.category||'').toLowerCase().includes(q));
+ return list.map(i=>'<div class="row between" style="padding:9px;border-bottom:1px solid var(--line)"><div><b>'+esc(i.name)+'</b><div class="muted">'+esc(i.category||'')+(i.specialty?' · '+esc(i.specialty):'')+(i.location?' · '+esc(i.location):'')+(i.status_note?' · '+esc(i.status_note):'')+'</div></div><div class="row"><span class="pill '+(i.active?'green':'amber')+'">'+(i.active?(i.status?esc(i.status.replaceAll('_',' ')):'ativo'):'desativado')+'</span>'
+ +(isAdmin?'<button class="btn '+(i.active?'warn':'green')+'" onclick="adminToggleCatalog(\''+table+'\',\''+i.id+'\','+(!i.active)+')">'+(i.active?'Desativar':'Ativar')+'</button>':'')
+ +'</div></div>').join('')||'<div class="empty">Nada encontrado.</div>';
+}
+function renderOperations(){
+ const d=catalogData;
+ $('specCount').textContent=d.specialties.filter(x=>x.active).length+' / '+d.specialties.length;
+ $('procCount').textContent=d.procedures.filter(x=>x.active).length+' / '+d.procedures.length;
+ $('equipCount').textContent=d.equipment.filter(x=>x.active&&x.status==='funcionando').length+' / '+d.equipment.length;
+ $('opsOpenCount').textContent=d.requests.filter(x=>['aberto','em_andamento'].includes(x.status)).length;
+ $('specialtiesList').innerHTML=catalogRows(d.specialties,'atendivox_specialties');
+ $('proceduresList').innerHTML=catalogRows(d.procedures,'atendivox_procedures');
+ $('equipmentList').innerHTML=catalogRows(d.equipment,'atendivox_equipment');
+ const s=d.subscription;
+ if(s){
+  const end=s.status==='ativo'&&s.paid_until?new Date(s.paid_until):new Date(s.trial_ends_at);
+  const days=Math.ceil((end-Date.now())/86400000);
+  $('subscriptionInfo').innerHTML=(s.status==='trial'
+    ?'<b>Teste gratuito de 7 dias</b> — '+(days>0?'restam '+days+' dia(s)':'teste encerrado')+' (até '+end.toLocaleDateString('pt-BR')+'). Depois, mensalidade de <b>R$ '+Number(s.monthly_price).toFixed(2).replace('.',',')+'</b> para manutenção do sistema.'
+    :s.status==='ativo'?'<b>Assinatura mensal ativa</b> até '+end.toLocaleDateString('pt-BR')+' · R$ '+Number(s.monthly_price).toFixed(2).replace('.',',')+'/mês.'
+    :'<b>Assinatura '+esc(s.status)+'</b> · mensalidade de R$ '+Number(s.monthly_price).toFixed(2).replace('.',',')+'.');
+  $('subPrice').value=s.monthly_price;
+ }
+ $('opsList').innerHTML=d.requests.map(r=>'<div style="border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px"><span class="pill">'+esc(opsAreaLabel(r.area))+'</span> <span class="pill '+(r.priority==='urgente'?'amber':'')+'">'+esc(r.priority)+'</span> <span class="pill '+(r.status==='concluido'?'green':'amber')+'">'+esc(r.status.replaceAll('_',' '))+'</span><div style="margin:9px 0"><b>'+esc(r.title)+'</b>'+(r.description?'<div class="muted">'+esc(r.description)+'</div>':'')+'<div class="muted" style="font-size:12px">Aberto por '+esc(r.requested_by_name||'equipe')+' em '+new Date(r.created_at).toLocaleString('pt-BR')+'</div></div>'
+  +(r.admin_response?'<div class="note"><b>Administrador:</b> '+esc(r.admin_response)+'</div>':'')
+  +'<div class="row" style="margin-top:10px"><button class="btn secondary" onclick="opsSetStatus(\''+r.id+'\',\'em_andamento\')">Em andamento</button><button class="btn green" onclick="opsSetStatus(\''+r.id+'\',\'concluido\')">Concluir</button>'
+  +(staff.role==='admin'?'<input id="opsReply-'+r.id+'" placeholder="Resposta do administrador" maxlength="1000" style="flex:1"><button class="btn" onclick="adminReplyOps(\''+r.id+'\')">Responder</button>':'')
+  +'</div></div>').join('')||'<div class="empty">Nenhum chamado ainda.</div>';
+}
+document.addEventListener('input',e=>{if(e.target.id==='catalogSearch')renderOperations()});
+window.adminToggleCatalog=async(table,id,active)=>{
+ let note=null;
+ if(!active)note=prompt('Motivo da desativação (ex.: problema técnico):')||'Desativado pelo administrador';
+ const patch={active,status_note:note};
+ if(table==='atendivox_equipment')patch.status=active?'funcionando':'desativado';
+ const {error}=await db.from(table).update(patch).eq('id',id);
+ if(error){alert(error.message);return}
+ await loadOperationsData();
+};
+$('catalogForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(staff.role!=='admin')return;
+ const table=$('catalogType').value;
+ const payload={clinic_id:staff.clinic_id,name:$('catalogName').value.trim(),category:$('catalogCategory').value.trim()||null};
+ if(table==='atendivox_equipment')payload.location=payload.category;
+ const {error}=await db.from(table).insert(payload);
+ if(error){setMessage('catalogMsg',error.message,true);return}
+ setMessage('catalogMsg','Item adicionado ao catálogo.');e.target.reset();await loadOperationsData();
+});
+$('opsForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!staff)return;
+ const {error}=await db.from('atendivox_operations_requests').insert({
+  clinic_id:staff.clinic_id,area:$('opsArea').value,priority:$('opsPriority').value,
+  title:$('opsTitle').value.trim(),description:$('opsDescription').value.trim()||null,
+  requested_by:staff.id,requested_by_name:staff.display_name
+ });
+ if(error){setMessage('opsMsg',error.message,true);return}
+ setMessage('opsMsg','Chamado aberto.');e.target.reset();await loadOperationsData();
+});
+window.opsSetStatus=async(id,status)=>{
+ const {error}=await db.from('atendivox_operations_requests').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+ if(error){alert(error.message);return}
+ await loadOperationsData();
+};
+window.adminReplyOps=async id=>{
+ const response=$('opsReply-'+id).value.trim();if(!response)return;
+ const {error}=await db.from('atendivox_operations_requests').update({admin_response:response,updated_at:new Date().toISOString()}).eq('id',id);
+ if(error){alert(error.message);return}
+ await loadOperationsData();
+};
+async function updateSubscription(patch){
+ const {error}=await db.from('atendivox_subscription').update({...patch,updated_at:new Date().toISOString()}).eq('clinic_id',staff.clinic_id);
+ if(error){alert(error.message);return}
+ await loadOperationsData();
+}
+window.adminActivateSubscription=()=>updateSubscription({plan:'mensal',status:'ativo',paid_until:new Date(Date.now()+30*86400000).toISOString(),monthly_price:Number($('subPrice').value||99.9)});
+window.adminExtendTrial=()=>updateSubscription({plan:'trial',status:'trial',trial_ends_at:new Date(Date.now()+7*86400000).toISOString()});
+window.adminSavePrice=()=>updateSubscription({monthly_price:Number($('subPrice').value||99.9)});
 window.setStatusById=(id,s,roomId=null,eventType=null)=>{const v=visits.find(x=>x.id===id);if(v)setStatus(v,s,roomId,eventType)};
 window.callById=id=>{const v=visits.find(x=>x.id===id);if(v)setStatus(v,'chamado',$('room').value,'chamada')};
 async function showPrintTicket(visitId,patientName,ticketCode,phone=''){
