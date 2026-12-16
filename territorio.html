@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123e70"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script><title>Território em Campo · Controle de Mapas</title>
+<style>
+:root{--navy:#123e70;--blue:#1769aa;--bg:#f2f6fb;--ink:#172b45;--muted:#64748b;--line:#dce5ef;--green:#16845b;--amber:#b7791f;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Inter,system-ui,Arial}
+header{background:linear-gradient(120deg,#123e70,#15558a);color:#fff;padding:18px 22px}header h1{margin:0;font-size:22px}header small{color:#c6e3f6}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 76px)}nav{background:#fff;border-right:1px solid var(--line);padding:14px 10px}
+.navbtn{display:block;width:100%;text-align:left;border:0;background:transparent;padding:12px;border-radius:10px;font-weight:700;color:#42566f;cursor:pointer}
+.navbtn.active,.navbtn:hover{background:#eaf3fb;color:#12548a}.main{padding:22px;max-width:1400px;margin:auto;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px;margin-bottom:16px}
+.metric{font-size:30px;font-weight:900}.muted{color:var(--muted)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.secondary{background:#eaf2fa;color:#174c7c}.btn.green{background:var(--green)}.btn.warn{background:#fff3dd;color:#86550a}.btn.danger{background:#fde8e8;color:var(--red)}
+input,select,textarea{padding:11px;border:1px solid #cbd7e4;border-radius:9px;font:inherit;background:#fff;min-width:0}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:170px}.field label{font-size:12px;font-weight:800;color:var(--muted)}
+.form{display:flex;gap:10px;flex-wrap:wrap}.pill{border-radius:99px;padding:5px 10px;background:#eaf3fb;color:#15558a;font-size:12px;font-weight:800}
+.pill.green{background:#e4f6ee;color:#13744f}.pill.amber{background:#fff3dd;color:#8c5c11}.pill.red{background:#fde8e8;color:var(--red)}
+.hidden{display:none!important}.mapimg{width:100%;max-height:260px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.table{width:100%;border-collapse:collapse}.table td,.table th{padding:11px;border-bottom:1px solid var(--line);text-align:left}
+.note{background:#fff7e6;color:#77520c;padding:12px;border-radius:10px;font-size:13px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}nav{display:flex;overflow:auto}.navbtn{white-space:nowrap;width:auto}.main{padding:14px}}
+@media print{body>*{display:none!important}#printArea{display:block!important}}
+</style></head><body>
+<header><h1>🗺️ TERRITÓRIO EM CAMPO</h1><small>Controle de mapas, dirigentes e saída/retorno do serviço de campo</small></header>
+<div id="authScreen" style="min-height:70vh;display:grid;place-items:center;padding:20px"><div class="card" style="width:min(430px,100%)"><h2>Acesso do território</h2><p class="muted">Entre com e-mail e senha cadastrados pelo administrador.</p>
+<form id="loginForm"><div class="field" style="margin:12px 0"><label>E-mail</label><input id="loginEmail" type="email" required autocomplete="username"></div>
+<div class="field" style="margin:12px 0"><label>Senha</label><input id="loginPassword" type="password" required autocomplete="current-password"></div>
+<button class="btn" style="width:100%">Entrar</button></form><div id="authMsg" class="muted" style="margin-top:12px"></div></div></div>
+<div class="layout hidden" id="appLayout"><nav>
+<button class="navbtn active" data-view="dashboard">▦ Visão geral</button>
+<button class="navbtn" data-view="maps">🗺️ Mapas / territórios</button>
+<button class="navbtn" data-view="leaders">👥 Dirigentes de campo</button>
+<button class="navbtn" data-view="movements">↔ Entrada e saída</button>
+<button class="navbtn" data-view="share">💬 Compartilhar</button><button class="navbtn" id="logoutBtn">⎋ Sair</button>
+</nav><main class="main">
+
+<section id="dashboard" class="view">
+<div class="grid">
+<div class="card"><div class="muted">Mapas cadastrados</div><div class="metric" id="mMaps">0</div></div>
+<div class="card"><div class="muted">Disponíveis</div><div class="metric" id="mAvailable">0</div></div>
+<div class="card"><div class="muted">Em campo agora</div><div class="metric" id="mInField">0</div></div>
+<div class="card"><div class="muted">Dirigentes ativos</div><div class="metric" id="mLeaders">0</div></div>
+<div class="card"><div class="muted">Alertas</div><div class="metric" id="mAlerts">0</div></div>
+</div>
+<div class="panel"><h3>Alertas do território</h3><div id="alerts" class="muted"></div></div>
+<div class="panel"><h3>Backup</h3><div class="row">
+<button class="btn secondary" onclick="exportData()">Exportar backup (JSON)</button>
+<label class="btn secondary">Importar backup<input type="file" accept="application/json" hidden onchange="importData(this)"></label>
+</div><p class="muted">Os dados ficam salvos na nuvem e sincronizam entre os dirigentes com login.</p></div>
+</section>
+
+<section id="maps" class="view hidden">
+<div class="panel"><h3 id="mapFormTitle">Cadastrar mapa / território</h3>
+<form id="mapForm" class="form">
+<div class="field"><label>Número do mapa</label><input id="mapNumber" required placeholder="Ex.: 12"></div>
+<div class="field"><label>Nome / bairro</label><input id="mapName" required placeholder="Ex.: Jardim das Flores"></div>
+<div class="field"><label>Quadras / ruas (rodar o quarteirão)</label><input id="mapBlocks" placeholder="Ex.: Quadras A–D, ruas 1 a 8"></div>
+<div class="field"><label>Tipo</label><select id="mapType"><option>Residencial</option><option>Comercial</option><option>Rural</option><option>Prédios / condomínios</option><option>Telefônico / cartas</option></select></div>
+<div class="field"><label>Dirigente responsável</label><select id="mapLeader"></select></div>
+<div class="field"><label>Foto do mapa (câmera ou pasta)</label><input id="mapPhoto" type="file" accept="image/*"><img id="mapPreview" class="mapimg hidden" alt="Prévia do mapa"></div>
+<div class="field"><label>Link da nuvem (Drive, OneDrive/Hotmail, Gmail)</label><input id="mapCloud" type="url" placeholder="Cole o link do arquivo/pasta"></div>
+<div class="field" style="flex-basis:100%"><label>Observações</label><input id="mapNotes" placeholder="Portarias, horários melhores, casas a revisitar..."></div>
+<div class="field" style="justify-content:end"><div class="row"><button class="btn" id="mapSaveBtn">Salvar mapa</button><button type="button" class="btn secondary hidden" id="mapCancelEdit" onclick="cancelEditMap()">Cancelar edição</button></div></div>
+</form><div id="mapMsg" class="muted"></div></div>
+<div class="panel"><div class="row between"><h3>Mapas</h3><input id="mapSearch" placeholder="Buscar mapa, bairro ou dirigente"></div>
+<div id="mapsList" style="margin-top:14px"></div></div>
+</section>
+
+<section id="leaders" class="view hidden">
+<div class="panel"><h3 id="leaderFormTitle">Cadastrar dirigente de campo</h3>
+<form id="leaderForm" class="form">
+<div class="field"><label>Nome</label><input id="leaderName" required placeholder="Nome completo"></div>
+<div class="field"><label>Função</label><select id="leaderRole"><option>Ancião</option><option>Servo ministerial</option><option>Publicador</option><option>Pioneiro</option></select></div>
+<div class="field"><label>Telefone / WhatsApp</label><input id="leaderPhone" placeholder="(11) 99999-9999"></div>
+<div class="field"><label>Congregação / grupo</label><input id="leaderGroup" placeholder="Ex.: Grupo 3"></div>
+<div class="field" style="justify-content:end"><div class="row"><button class="btn" id="leaderSaveBtn">Salvar dirigente</button><button type="button" class="btn secondary hidden" id="leaderCancelEdit" onclick="cancelEditLeader()">Cancelar edição</button></div></div>
+</form></div>
+<div class="panel"><h3>Dirigentes</h3><div id="leadersList"></div></div>
+</section>
+
+<section id="movements" class="view hidden">
+<div class="panel"><h3>Registrar saída para o campo</h3>
+<form id="outForm" class="form">
+<div class="field"><label>Mapa</label><select id="outMap" required></select></div>
+<div class="field"><label>Dirigente</label><select id="outLeader" required></select></div>
+<div class="field"><label>Data e hora da saída</label><input id="outWhen" type="datetime-local" required></div>
+<div class="field"><label>Participantes</label><input id="outPeople" placeholder="Nomes de quem saiu junto"></div>
+<div class="field" style="justify-content:end"><button class="btn">Registrar saída</button></div>
+</form><div id="outMsg" class="muted"></div></div>
+<div class="panel"><h3>Em campo agora — registrar retorno</h3><div id="inFieldList"></div></div>
+<div class="panel"><h3>Histórico de entrada e saída</h3><div id="historyList"></div></div>
+</section>
+
+<section id="share" class="view hidden">
+<div class="panel"><h3>Compartilhar pelo WhatsApp</h3>
+<p class="muted">Escolha o mapa e envie para uma pessoa ou compartilhe em um grupo. A mensagem leva número do mapa, bairro, quadras, dirigente e link da nuvem, se houver.</p>
+<form id="shareForm" class="form">
+<div class="field"><label>Mapa</label><select id="shareMap"></select></div>
+<div class="field"><label>Telefone (individual, opcional)</label><input id="sharePhone" placeholder="(11) 99999-9999"></div>
+<div class="field"><label>Mensagem extra</label><input id="shareExtra" placeholder="Ex.: Saída sábado às 9h no Salão"></div>
+</form>
+<div class="row" style="margin-top:14px">
+<button class="btn green" onclick="shareWhats(false)">Enviar para uma pessoa</button>
+<button class="btn" onclick="shareWhats(true)">Compartilhar em grupo / outros apps</button>
+</div></div>
+<div class="panel"><h3>Buscar mapas na nuvem</h3>
+<p class="muted">Abre a busca já com o nome do mapa selecionado. Você entra com sua conta Google ou Microsoft/Hotmail.</p>
+<div class="row">
+<button class="btn secondary" onclick="cloudSearch('drive')">Buscar no Google Drive</button>
+<button class="btn secondary" onclick="cloudSearch('gmail')">Buscar no Gmail</button>
+<button class="btn secondary" onclick="cloudSearch('outlook')">Buscar no Hotmail / Outlook</button>
+<button class="btn secondary" onclick="cloudSearch('onedrive')">Buscar no OneDrive</button>
+</div></div>
+</section>
+
+</main></div>
+<script>
+const SUPABASE_URL='https://zeejleodbzmtvtowwhaq.supabase.co';
+const SUPABASE_KEY='sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let db={leaders:[],maps:[],movements:[]};
+let member=null;
+const save=()=>{};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!Array.isArray(db.maps)||!Array.isArray(db.leaders)||!Array.isArray(db.movements))db={maps:[],leaders:[],movements:[]};
+const leaderName=id=>db.leaders.find(l=>l.id===id)?.name||'Sem dirigente';
+const mapLabel=m=>'Mapa '+m.number+' — '+m.name;
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('hidden',e.id!==v));document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.view===v));render()}
+document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>show(b.dataset.view));
+
+function render(){
+ $('mMaps').textContent=db.maps.length;
+ $('mAvailable').textContent=db.maps.filter(m=>m.status==='disponivel').length;
+ $('mInField').textContent=db.maps.filter(m=>m.status==='em_campo').length;
+ $('mLeaders').textContent=db.leaders.filter(l=>l.active).length;
+ const now=Date.now(),alerts=[];
+ db.maps.forEach(m=>{
+  if(m.status==='em_campo'&&m.lastOut&&(now-new Date(m.lastOut))/86400000>30)alerts.push(mapLabel(m)+' está em campo há mais de 30 dias.');
+  if(m.status==='disponivel'&&m.lastReturn&&(now-new Date(m.lastReturn))/86400000>90)alerts.push(mapLabel(m)+' não é trabalhado há mais de 90 dias.');
+  if(!m.leaderId)alerts.push(mapLabel(m)+' está sem dirigente responsável.');
+ });
+ $('mAlerts').textContent=alerts.length;
+ $('alerts').innerHTML=alerts.length?alerts.map(a=>'<div style="padding:8px;border-bottom:1px solid var(--line)">⚠ '+esc(a)+'</div>').join(''):'Nenhum alerta. Território em dia.';
+ const leaderOptions='<option value="">Selecione</option>'+db.leaders.filter(l=>l.active).map(l=>'<option value="'+l.id+'">'+esc(l.name)+' ('+esc(l.role)+')</option>').join('');
+ const keep={};['mapLeader','outLeader','outMap','shareMap'].forEach(id=>keep[id]=$(id).value);
+ $('mapLeader').innerHTML=leaderOptions;$('outLeader').innerHTML=leaderOptions;
+ const mapOptions=db.maps.map(m=>'<option value="'+m.id+'">'+esc(mapLabel(m))+'</option>').join('');
+ $('outMap').innerHTML=mapOptions;$('shareMap').innerHTML=mapOptions;
+ Object.entries(keep).forEach(([id,v])=>{if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v});
+ const q=($('mapSearch').value||'').toLowerCase();
+ $('mapsList').innerHTML=db.maps.filter(m=>!q||(mapLabel(m)+' '+m.blocks+' '+leaderName(m.leaderId)).toLowerCase().includes(q)).map(m=>
+  '<div class="card"><div class="row between"><div><b>'+esc(mapLabel(m))+'</b><div class="muted">'+esc(m.type)+' · '+esc(m.blocks||'')+'</div><div>Dirigente: <b>'+esc(leaderName(m.leaderId))+'</b></div>'
+  +'<div class="muted">Última saída: '+(m.lastOut?new Date(m.lastOut).toLocaleString('pt-BR'):'—')+' · Último retorno: '+(m.lastReturn?new Date(m.lastReturn).toLocaleString('pt-BR'):'—')+'</div>'
+  +(m.notes?'<div class="muted">'+esc(m.notes)+'</div>':'')+'</div>'
+  +'<span class="pill '+(m.status==='disponivel'?'green':m.status==='em_campo'?'amber':'')+'">'+esc(m.status.replaceAll('_',' '))+'</span></div>'
+  +(m.photo?'<img class="mapimg" src="'+m.photo+'" alt="Foto do '+esc(mapLabel(m))+'" style="margin-top:12px">':'')
+  +'<div class="row" style="margin-top:12px">'
+  +(m.cloud?'<a class="btn secondary" target="_blank" rel="noopener" href="'+esc(m.cloud)+'">Abrir na nuvem</a>':'')
+  +'<button class="btn green" onclick="quickShare(\''+m.id+'\')">WhatsApp</button>'
+  +'<button class="btn secondary" onclick="editMap(\''+m.id+'\')">Editar</button>'
+  +'<button class="btn secondary" onclick="printMap(\''+m.id+'\')">Imprimir</button>'
+  +'<button class="btn danger" onclick="deleteMap(\''+m.id+'\')">Apagar</button></div></div>').join('')||'<p class="muted">Nenhum mapa cadastrado.</p>';
+ $('leadersList').innerHTML=db.leaders.map(l=>'<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(l.name)+'</b><div class="muted">'+esc(l.role)+' · '+esc(l.group||'')+' · '+esc(l.phone||'sem telefone')+'</div></div><div class="row"><span class="pill '+(l.active?'green':'amber')+'">'+(l.active?'ativo':'inativo')+'</span><button class="btn secondary" onclick="editLeader(\''+l.id+'\')">Editar</button><button class="btn secondary" onclick="toggleLeader(\''+l.id+'\')">'+(l.active?'Desativar':'Ativar')+'</button><button class="btn danger" onclick="deleteLeader(\''+l.id+'\')">Apagar</button></div></div>').join('')||'<p class="muted">Nenhum dirigente cadastrado.</p>';
+ const open=db.movements.filter(x=>!x.returnedAt);
+ $('inFieldList').innerHTML=open.map(x=>{const m=db.maps.find(y=>y.id===x.mapId);return '<div class="row between" style="padding:11px;border-bottom:1px solid var(--line)"><div><b>'+esc(m?mapLabel(m):'Mapa')+'</b><div class="muted">Saiu com '+esc(leaderName(x.leaderId))+' em '+new Date(x.outAt).toLocaleString('pt-BR')+(x.people?' · '+esc(x.people):'')+'</div></div><button class="btn green" onclick="registerReturn(\''+x.id+'\')">Registrar retorno</button></div>'}).join('')||'<p class="muted">Nenhum mapa em campo agora.</p>';
+ $('historyList').innerHTML=db.movements.slice().reverse().map(x=>{const m=db.maps.find(y=>y.id===x.mapId);return '<div style="padding:10px;border-bottom:1px solid var(--line)"><b>'+esc(m?mapLabel(m):'Mapa')+'</b> · '+esc(leaderName(x.leaderId))+'<div class="muted">Saída: '+new Date(x.outAt).toLocaleString('pt-BR')+' · Retorno: '+(x.returnedAt?new Date(x.returnedAt).toLocaleString('pt-BR'):'em campo')+(x.people?' · '+esc(x.people):'')+'</div></div>'}).join('')||'<p class="muted">Sem movimentações ainda.</p>';
+}
+$('mapSearch').addEventListener('input',render);
+let pendingPhoto='',editingMapId='',editingLeaderId='';
+$('mapPhoto').addEventListener('change',async()=>{
+ const f=$('mapPhoto').files[0];if(!f)return;
+ const bmp=await createImageBitmap(f),max=1200,scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ pendingPhoto=c.toDataURL('image/jpeg',0.82);
+ $('mapPreview').src=pendingPhoto;$('mapPreview').classList.remove('hidden');
+});
+window.editMap=id=>{const m=db.maps.find(x=>x.id===id);if(!m)return;editingMapId=id;pendingPhoto=m.photo||'';
+ $('mapNumber').value=m.number;$('mapName').value=m.name;$('mapBlocks').value=m.blocks||'';$('mapType').value=m.type;$('mapLeader').value=m.leaderId||'';$('mapCloud').value=m.cloud||'';$('mapNotes').value=m.notes||'';
+ if(m.photo){$('mapPreview').src=m.photo;$('mapPreview').classList.remove('hidden')}else $('mapPreview').classList.add('hidden');
+ $('mapFormTitle').textContent='Editar '+mapLabel(m);$('mapSaveBtn').textContent='Salvar alterações';$('mapCancelEdit').classList.remove('hidden');
+ show('maps');window.scrollTo({top:0,behavior:'smooth'})};
+window.cancelEditMap=()=>{editingMapId='';pendingPhoto='';$('mapForm').reset();$('mapPreview').classList.add('hidden');
+ $('mapFormTitle').textContent='Cadastrar mapa / território';$('mapSaveBtn').textContent='Salvar mapa';$('mapCancelEdit').classList.add('hidden');render()};
+$('mapForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('mapMsg').textContent='Salvando mapa na nuvem...';
+ const payload={number:$('mapNumber').value.trim(),name:$('mapName').value.trim(),blocks:$('mapBlocks').value.trim(),type:$('mapType').value,leader_id:$('mapLeader').value||null,cloud_url:$('mapCloud').value.trim()||null,notes:$('mapNotes').value.trim()||null};
+ let rowId=editingMapId;
+ if(editingMapId){const {error}=await sb.from('territorio_maps').update(payload).eq('id',editingMapId);if(error){$('mapMsg').textContent=error.message;return}}
+ else{const {data:row,error}=await sb.from('territorio_maps').insert({...payload,status:'disponivel'}).select('id').single();if(error){$('mapMsg').textContent=error.message;return}rowId=row.id}
+ if(pendingPhoto&&pendingPhoto.startsWith('data:')){
+  const blob=await (await fetch(pendingPhoto)).blob();
+  const path=rowId+'/mapa-'+Date.now()+'.jpg';
+  const {error:ue}=await sb.storage.from('territorio-mapas').upload(path,blob,{contentType:'image/jpeg'});
+  if(!ue)await sb.from('territorio_maps').update({photo_path:path}).eq('id',rowId);
+ }
+ const wasEdit=!!editingMapId;cancelEditMap();await loadData();$('mapMsg').textContent=wasEdit?'Mapa atualizado na nuvem.':'Mapa salvo na nuvem.';
+});
+window.editLeader=id=>{const l=db.leaders.find(x=>x.id===id);if(!l)return;editingLeaderId=id;
+ $('leaderName').value=l.name;$('leaderRole').value=l.role;$('leaderPhone').value=l.phone||'';$('leaderGroup').value=l.group||'';
+ $('leaderFormTitle').textContent='Editar dirigente: '+l.name;$('leaderSaveBtn').textContent='Salvar alterações';$('leaderCancelEdit').classList.remove('hidden');
+ show('leaders');window.scrollTo({top:0,behavior:'smooth'})};
+window.cancelEditLeader=()=>{editingLeaderId='';$('leaderForm').reset();
+ $('leaderFormTitle').textContent='Cadastrar dirigente de campo';$('leaderSaveBtn').textContent='Salvar dirigente';$('leaderCancelEdit').classList.add('hidden');render()};
+$('leaderForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const payload={name:$('leaderName').value.trim(),role:$('leaderRole').value,phone:$('leaderPhone').value.trim()||null,group_name:$('leaderGroup').value.trim()||null};
+ const q=editingLeaderId?sb.from('territorio_leaders').update(payload).eq('id',editingLeaderId):sb.from('territorio_leaders').insert({...payload,active:true});
+ const {error}=await q;if(error){alert(error.message);return}
+ cancelEditLeader();await loadData();
+});
+$('outForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const m=db.maps.find(x=>x.id===$('outMap').value);if(!m)return;
+ if(m.status==='em_campo'){$('outMsg').textContent='Este mapa já está em campo. Registre o retorno primeiro.';return}
+ const when=new Date($('outWhen').value).toISOString();
+ const {error}=await sb.from('territorio_movements').insert({map_id:m.id,leader_id:$('outLeader').value||null,out_at:when,people:$('outPeople').value.trim()||null});
+ if(error){$('outMsg').textContent=error.message;return}
+ await sb.from('territorio_maps').update({status:'em_campo',last_out:when,leader_id:$('outLeader').value||null}).eq('id',m.id);
+ await loadData();$('outMsg').textContent='Saída registrada para '+mapLabel(m)+'.';
+});
+window.registerReturn=async id=>{
+ const x=db.movements.find(y=>y.id===id);if(!x)return;
+ const when=new Date().toISOString();
+ await sb.from('territorio_movements').update({returned_at:when}).eq('id',id);
+ await sb.from('territorio_maps').update({status:'disponivel',last_return:when}).eq('id',x.mapId);
+ await loadData();
+};
+window.deleteMap=async id=>{if(confirm('Apagar este mapa e o histórico dele?')){const {error}=await sb.from('territorio_maps').delete().eq('id',id);if(error)alert(error.message);await loadData()}};
+window.deleteLeader=async id=>{if(confirm('Apagar este dirigente?')){const {error}=await sb.from('territorio_leaders').delete().eq('id',id);if(error)alert(error.message);await loadData()}};
+window.toggleLeader=async id=>{const l=db.leaders.find(x=>x.id===id);if(l)await sb.from('territorio_leaders').update({active:!l.active}).eq('id',id);await loadData()};
+function shareText(m,extra=''){
+ return '🗺️ *Território em Campo*\n'+mapLabel(m)+'\nQuadras/ruas: '+(m.blocks||'-')+'\nTipo: '+m.type+'\nDirigente: '+leaderName(m.leaderId)
+ +(m.cloud?'\nMapa na nuvem: '+m.cloud:'')+(extra?'\n'+extra:'');
+}
+window.quickShare=id=>{show('share');$('shareMap').value=id};
+window.shareWhats=async group=>{
+ const m=db.maps.find(x=>x.id===$('shareMap').value);if(!m)return;
+ const text=shareText(m,$('shareExtra').value.trim());
+ if(group&&navigator.share){try{await navigator.share({title:mapLabel(m),text});return}catch(e){}}
+ const digits=$('sharePhone').value.replace(/\D/g,'');
+ const full=digits?(digits.startsWith('55')?digits:'55'+digits):'';
+ window.open(full?'https://wa.me/'+full+'?text='+encodeURIComponent(text):'https://api.whatsapp.com/send?text='+encodeURIComponent(text),'_blank');
+};
+window.cloudSearch=kind=>{
+ const m=db.maps.find(x=>x.id===$('shareMap').value);
+ const q=encodeURIComponent(m?('mapa '+m.number+' '+m.name):'mapa território');
+ const urls={drive:'https://drive.google.com/drive/search?q='+q,gmail:'https://mail.google.com/mail/u/0/#search/'+q,outlook:'https://outlook.live.com/mail/0/search/'+q,onedrive:'https://onedrive.live.com/?view=0&search='+q};
+ window.open(urls[kind],'_blank');
+};
+window.printMap=id=>{
+ const m=db.maps.find(x=>x.id===id);if(!m)return;
+ const w=window.open('','_blank');
+ w.document.write('<title>'+esc(mapLabel(m))+'</title><h1>'+esc(mapLabel(m))+'</h1><p>Quadras/ruas: '+esc(m.blocks||'')+'</p><p>Dirigente: '+esc(leaderName(m.leaderId))+'</p>'+(m.photo?'<img src="'+m.photo+'" style="max-width:100%">':'')+'<script>print()<\/script>');
+ w.document.close();
+};
+window.exportData=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+ a.download='territorio-em-campo-backup.json';a.click();
+};
+window.importData=()=>alert('Na versão online os dados ficam na nuvem; use Exportar backup para guardar uma cópia.');
+$('outWhen').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+async function loadData(){
+ const [leaders,maps,movements]=await Promise.all([
+  sb.from('territorio_leaders').select('*').order('name'),
+  sb.from('territorio_maps').select('*').order('number'),
+  sb.from('territorio_movements').select('*').order('out_at',{ascending:false}).limit(200)
+ ]);
+ db.leaders=(leaders.data||[]).map(l=>({...l,group:l.group_name}));
+ db.maps=(maps.data||[]).map(m=>({...m,leaderId:m.leader_id,cloud:m.cloud_url,lastOut:m.last_out,lastReturn:m.last_return,photo:''}));
+ const paths=db.maps.map(m=>m.photo_path).filter(Boolean);
+ if(paths.length){
+  const {data:signed}=await sb.storage.from('territorio-mapas').createSignedUrls(paths,3600);
+  const byPath={};(signed||[]).forEach(s=>{if(s.signedUrl)byPath[s.path]=s.signedUrl});
+  db.maps.forEach(m=>m.photo=byPath[m.photo_path]||'');
+ }
+ db.movements=(movements.data||[]).map(x=>({...x,mapId:x.map_id,leaderId:x.leader_id,outAt:x.out_at,returnedAt:x.returned_at}));
+ render();
+}
+async function boot(){
+ const {data:{user}}=await sb.auth.getUser();
+ if(!user)return;
+ const {data:me}=await sb.from('territorio_members').select('*').eq('auth_user_id',user.id).eq('active',true).maybeSingle();
+ if(!me){await sb.auth.signOut();$('authMsg').textContent='Conta sem acesso ao território. Peça ao administrador.';return}
+ member=me;$('authScreen').classList.add('hidden');$('appLayout').classList.remove('hidden');
+ await loadData();
+}
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('authMsg').textContent='Verificando acesso...';
+ const {error}=await sb.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});
+ if(error){$('authMsg').textContent='Não foi possível entrar. Confira e-mail e senha.';return}
+ await boot();
+});
+$('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.getSession().then(({data:{session}})=>{if(session)boot()});
+</script></body></html>
