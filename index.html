@@ -27,10 +27,22 @@
 <div id="demoPaywall" class="authwrap hidden"><div class="authcard" style="text-align:center">
 <h2>Assinatura do ATENDIVOX</h2>
 <p class="muted" id="paywallReason">Seu período de teste gratuito de 7 dias terminou.</p>
-<div class="pricebig">R$ 5,00</div>
-<p class="muted" style="margin-top:0">por 30 dias de uso</p>
-<p style="text-align:left;line-height:1.55">1. Toque no botão abaixo e peça a chave Pix pelo WhatsApp.<br>2. Faça o Pix de <b>R$ 5,00</b> e envie o comprovante.<br>3. Você receberá um <b>código de ativação</b>. Digite o código aqui para liberar mais 30 dias.</p>
-<a class="btn green" style="display:block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/5511910592208?text=Ol%C3%A1!%20Quero%20assinar%20o%20ATENDIVOX%20por%20R%24%205%2C00%20por%2030%20dias.%20Pode%20me%20passar%20a%20chave%20Pix%3F%20Ap%C3%B3s%20o%20pagamento%2C%20preciso%20do%20c%C3%B3digo%20de%20ativa%C3%A7%C3%A3o%20do%20ATENDIVOX.">Pedir código no WhatsApp (Pix R$ 5,00)</a>
+<div class="field" style="text-align:left"><label>Escolha o plano (quanto maior, maior o desconto)</label>
+<select id="planSelect" onchange="atualizarPlanoAtendivox()"><option value="30">30 dias — R$ 5,00 (sem desconto)</option><option value="60">60 dias — R$ 9,50 (5% de desconto, economize R$ 0,50)</option><option value="120">120 dias — R$ 18,00 (10% de desconto, economize R$ 2,00)</option><option value="240">240 dias — R$ 34,00 (15% de desconto, economize R$ 6,00)</option><option value="365">12 meses (365 dias) — R$ 48,00 (20% de desconto, economize R$ 12,00)</option></select></div>
+<div class="pricebig" id="planPrice">R$ 5,00</div>
+<p class="muted" style="margin-top:0" id="planNote">30 dias de uso, sem desconto</p>
+<p style="text-align:left;line-height:1.55">1. Toque no botão abaixo e peça a chave Pix pelo WhatsApp.<br>2. Faça o Pix do plano escolhido e envie o comprovante.<br>3. Você receberá um <b>código de ativação</b> do plano. Digite o código aqui para liberar o período contratado.</p>
+<a class="btn green" id="paywallWa" style="display:block;text-decoration:none" target="_blank" rel="noopener" href="#">Pedir código no WhatsApp</a>
+<script>
+var PLANOS_ATENDIVOX=[{dias:30,rotulo:'30 dias',preco:'R$ 5,00',desconto:0,economia:null},{dias:60,rotulo:'60 dias',preco:'R$ 9,50',desconto:5,economia:'R$ 0,50'},{dias:120,rotulo:'120 dias',preco:'R$ 18,00',desconto:10,economia:'R$ 2,00'},{dias:240,rotulo:'240 dias',preco:'R$ 34,00',desconto:15,economia:'R$ 6,00'},{dias:365,rotulo:'12 meses (365 dias)',preco:'R$ 48,00',desconto:20,economia:'R$ 12,00'}];
+function atualizarPlanoAtendivox(){var sel=document.getElementById('planSelect');var p=PLANOS_ATENDIVOX.find(function(x){return x.dias===Number(sel.value)})||PLANOS_ATENDIVOX[0];
+document.getElementById('planPrice').textContent=p.preco;
+document.getElementById('planNote').textContent=p.rotulo+' de uso'+(p.desconto?' · '+p.desconto+'% de desconto · economize '+p.economia:', sem desconto');
+var msg='Olá! Quero assinar o ATENDIVOX no plano de '+p.rotulo+' por '+p.preco+(p.desconto?' ('+p.desconto+'% de desconto)':'')+'. Pode me passar a chave Pix? Após o pagamento, preciso do código de ativação desse plano.';
+var wa=document.getElementById('paywallWa');wa.href='https://wa.me/5511910592208?text='+encodeURIComponent(msg);wa.textContent='Pedir código no WhatsApp (Pix '+p.preco+')';
+var btn=document.getElementById('licenceBtn');if(btn)btn.textContent='Ativar código do plano de '+p.rotulo;}
+document.addEventListener('DOMContentLoaded',atualizarPlanoAtendivox);
+</script>
 <div class="field" style="text-align:left;margin-top:18px"><label>Código de ativação</label><input id="licenceCode" placeholder="Digite o código recebido" autocomplete="off" style="text-transform:uppercase"></div>
 <button type="button" class="btn" id="licenceBtn">Ativar código e liberar 30 dias</button>
 <div id="licenceMsg" class="statusline muted"></div>
@@ -41,7 +53,7 @@
 <div class="demobanner">⚠ MODO DEMONSTRAÇÃO — dados fictícios de exemplo, nada aqui é real nem é salvo no sistema.<small id="demoBannerInfo"></small></div>
 <div class="layout"><nav id="demoNav"></nav><main class="main">
 <div class="topline"><div><h2 id="demoTitle">Visão geral (demonstração)</h2><div class="muted">Conheça as telas do ATENDIVOX com pacientes fictícios. As ações abaixo são simuladas neste aparelho.</div></div>
-<div class="row"><button class="btn secondary" id="demoSubscribeBtn">Assinatura R$ 5,00/30 dias</button><button class="btn dark" id="demoExitBtn">Sair da demonstração</button></div></div>
+<div class="row"><button class="btn secondary" id="demoSubscribeBtn">Assinatura a partir de R$ 5,00</button><button class="btn dark" id="demoExitBtn">Sair da demonstração</button></div></div>
 <div id="demoContent"></div>
 </main></div></div>
 <div id="app" class="layout hidden"><nav>
@@ -701,7 +713,7 @@ window.demoSim=(btn,msg)=>{btn.disabled=true;btn.textContent='Chamado ✓';speak
 $('demoBtn').onclick=enterDemo;
 $('demoCodeBtn').onclick=()=>showPaywall('Já tem um código? Digite abaixo para liberar 30 dias neste aparelho. Sem código, peça pelo WhatsApp após o Pix de R$ 5,00.');
 $('demoExitBtn').onclick=exitDemo;
-$('demoSubscribeBtn').onclick=()=>showPaywall('Assine por R$ 5,00 a cada 30 dias. Peça a chave Pix no WhatsApp e, após pagar, digite o código recebido.');
+$('demoSubscribeBtn').onclick=()=>showPaywall('Escolha um plano a partir de R$ 5,00/30 dias, com até 20% de desconto nos planos maiores. Peça a chave Pix no WhatsApp e, após pagar, digite o código recebido.');
 $('paywallBack').onclick=()=>{if(demoActive&&demoStatus().state!=='vencido'){$('demoPaywall').classList.add('hidden');$('demoScreen').classList.remove('hidden');renderDemo()}else exitDemo()};
 $('licenceBtn').onclick=activateLicence;
 $('licenceCode').addEventListener('keydown',e=>{if(e.key==='Enter')activateLicence()});
