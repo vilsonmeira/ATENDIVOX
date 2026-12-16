@@ -7,10 +7,13 @@
 </style></head><body>
 <header><div class="brand"><div class="logo">⌁</div><div><h1>ATENDIVOX</h1><small>Sua vez. Seu atendimento.</small></div></div><div class="row"><span class="tag" id="clinicTag">Conectando...</span><span class="tag" id="clock">--:--</span><button class="btn secondary hidden" id="logoutBtn">Sair</button></div></header>
 <div id="authScreen" class="authwrap"><div class="authcard"><h2>Acesso da equipe</h2><p class="muted">Entre com o e-mail e a senha cadastrados pela administração da clínica.</p><form id="loginForm"><div class="field"><label>E-mail</label><input id="email" type="text" inputmode="email" autocomplete="username" required placeholder="voce@clinica.com"></div><div class="field"><label>Senha</label><input id="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></div><button class="btn" id="loginBtn">Entrar no ATENDIVOX</button></form><div id="authMsg" class="statusline muted"></div>
+<button type="button" class="btn secondary" id="forgotBtn">Esqueci minha senha</button>
+<a class="btn green" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/5511910592208?text=Ol%C3%A1%21%20Esqueci%20minha%20senha%20do%20ATENDIVOX.%20Pode%20me%20ajudar%20a%20redefinir%2C%20por%20favor%3F">💬 Pedir ajuda no WhatsApp</a>
 <div class="demo-divider">OU CONHEÇA O SISTEMA</div>
 <button type="button" class="btn green" id="demoBtn">Entrar como teste (7 dias grátis)</button>
 <div id="demoHint" class="statusline muted" style="text-align:center">Modo demonstração com dados fictícios. Também aceita usuário <b>teste</b> e senha <b>teste</b>.</div>
 <button type="button" class="btn secondary" id="demoCodeBtn">Já tenho um código de assinatura</button><p class="muted" style="font-size:12px">Acesso restrito a usuários previamente vinculados à clínica. O cadastro de equipe é feito pelo administrador.</p></div></div>
+<div id="resetScreen" class="authwrap hidden"><div class="authcard"><h2>Definir nova senha</h2><p class="muted">Crie uma senha nova para acessar o ATENDIVOX.</p><form id="resetForm"><div class="field"><label>Nova senha</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div><div class="field"><label>Confirmar nova senha</label><input id="newPassword2" type="password" autocomplete="new-password" minlength="8" required></div><button class="btn">Salvar nova senha</button></form><div id="resetMsg" class="statusline muted"></div></div></div>
 <div id="patientScreen" class="authwrap hidden"><div class="authcard" style="width:min(560px,100%);text-align:center"><h2>Meu atendimento</h2><div id="patientStatus" class="muted">Carregando sua senha...</div><div style="text-align:left;margin-top:20px"><h3>Perguntar sobre a espera</h3><div id="patientChat" class="muted" style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdff">Nenhuma mensagem ainda.</div>
 <div class="row" style="margin-top:10px"><input id="patientMessage" placeholder="Ex.: Por que está demorando?" maxlength="1000" style="flex:1"><button class="btn" id="patientSend">Enviar</button></div>
 <div id="patientChatMsg" class="statusline muted"></div></div>
@@ -705,11 +708,17 @@ $('licenceCode').addEventListener('keydown',e=>{if(e.key==='Enter')activateLicen
 refreshDemoLoginHint();
 /* ===== fim do modelo comercial ===== */
 (function(){
+ /* ===== Esqueci minha senha (e-mail + WhatsApp) ===== */
+function showResetPassword(){$('authScreen').classList.add('hidden');$('app').classList.add('hidden');$('patientScreen').classList.add('hidden');$('resetScreen').classList.remove('hidden')}
+$('forgotBtn').onclick=async()=>{const email=$('email').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setMessage('authMsg','Digite seu e-mail acima e toque em “Esqueci minha senha” para receber o link de redefinição.',true);$('email').focus();return}$('forgotBtn').disabled=true;setMessage('authMsg','Enviando link de redefinição...');try{await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname})}catch(e){} $('forgotBtn').disabled=false;setMessage('authMsg','Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha. Confira sua caixa de entrada e o spam.')};
+$('resetForm').addEventListener('submit',async e=>{e.preventDefault();const p1=$('newPassword').value,p2=$('newPassword2').value;if(p1.length<8){setMessage('resetMsg','A senha deve ter pelo menos 8 caracteres.',true);return}if(p1!==p2){setMessage('resetMsg','As senhas não coincidem.',true);return}const {error}=await db.auth.updateUser({password:p1});if(error){setMessage('resetMsg','Não foi possível atualizar a senha. Peça um novo link e tente novamente.',true);return}await db.auth.signOut();history.replaceState({},'',location.pathname);setMessage('resetMsg','Senha atualizada! Voltando ao login...');setTimeout(()=>location.replace(location.pathname),1200)});
+db.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')showResetPassword()});
  const params=new URLSearchParams(location.search);
  const fromUrl=params.get('paciente');
  if(fromUrl){sessionStorage.setItem('atendivoxPatientToken',fromUrl);history.replaceState({},'',location.pathname)}
  patientToken=sessionStorage.getItem('atendivoxPatientToken');
- if(patientToken){
+ if(location.hash.includes('type=recovery')){showResetPassword()}
+ else if(patientToken){
    $('authScreen').classList.add('hidden');$('patientScreen').classList.remove('hidden');$('clinicTag').textContent='Acompanhamento do paciente';
    loadPatientStatus();patientTimer=setInterval(loadPatientStatus,15000);
  }else{
